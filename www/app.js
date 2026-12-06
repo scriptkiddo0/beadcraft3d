@@ -61,7 +61,16 @@ function makeTexture(bead){
  const tex=new THREE.CanvasTexture(c);tex.colorSpace=THREE.SRGBColorSpace;tex.wrapS=tex.wrapT=THREE.RepeatWrapping;textureCache.set(key,tex);return tex;
 }
 function material(bead){const metal=bead.finish==='metal',glass=bead.finish==='glass';return new THREE.MeshPhysicalMaterial({color:'#ffffff',map:makeTexture(bead),roughness:bead.type==='pearl'?.16:metal?.24:glass?.12:.32,metalness:metal?.72:.04,clearcoat:1,clearcoatRoughness:.08,iridescence:bead.type==='pearl'||glass?.65:0,iridescenceIOR:1.3,transparent:false});}
-function beadGeometry(type){if(type==='crystal')return new THREE.IcosahedronGeometry(.34,1);if(type==='cube')return new THREE.BoxGeometry(.48,.48,.48,2,2,2);if(type==='spacer')return new THREE.TorusGeometry(.23,.12,16,32);if(type==='barrel')return new THREE.CylinderGeometry(.27,.27,.42,32,1);if(type==='disc')return new THREE.CylinderGeometry(.34,.34,.18,40);return new THREE.SphereGeometry(type==='pearl'?.34:.31,48,32);}
+function beadGeometry(type){
+ if(type==='crystal')return new THREE.IcosahedronGeometry(.34,1);
+ if(type==='cube')return new THREE.BoxGeometry(.48,.48,.48,2,2,2);
+ if(type==='spacer')return new THREE.TorusGeometry(.23,.12,16,32);
+ if(type==='barrel')return new THREE.CylinderGeometry(.27,.27,.42,32,1);
+ if(type==='disc')return new THREE.CylinderGeometry(.34,.34,.18,40);
+ // Rounded bead with a central bore; local Y follows the cord direction.
+ const profile=[new THREE.Vector2(.075,-.23),new THREE.Vector2(.17,-.225),new THREE.Vector2(.265,-.17),new THREE.Vector2(.32,-.08),new THREE.Vector2(.335,0),new THREE.Vector2(.32,.08),new THREE.Vector2(.265,.17),new THREE.Vector2(.17,.225),new THREE.Vector2(.075,.23)];
+ return new THREE.LatheGeometry(profile,48);
+}
 function shapeGeometry(type){
  if(type==='cube') return new THREE.BoxGeometry(.48,.48,.48);
  if(type==='spacer') return new THREE.TorusGeometry(.22,.12,12,24);
@@ -76,10 +85,14 @@ function shapeGeometry(type){
  return new THREE.SphereGeometry(type==='pearl'?.34:.31,32,24);
 }
 function makeMesh(b,i){
- const g=new THREE.Group(), m=new THREE.Mesh(beadGeometry(b.type),material(b));
+ const special=['heart','star','flower'].includes(b.type);
+ const g=new THREE.Group(), m=new THREE.Mesh(special?shapeGeometry(b.type):beadGeometry(b.type),material(b));
  m.castShadow=true; m.receiveShadow=true; g.add(m);
- if(b.type==='pearl'||b.finish==='pearl'){const glint=new THREE.Mesh(new THREE.SphereGeometry(.055,12,12),new THREE.MeshBasicMaterial({color:'#fff'}));glint.position.set(-.12,.16,.25);g.add(glint);}
- g.position.set(b.x??0,b.y??0,b.z??0); g.userData.index=i;
+ if(b.type==='pearl'||b.finish==='pearl'){const glint=new THREE.Mesh(new THREE.SphereGeometry(.045,12,12),new THREE.MeshBasicMaterial({color:'#fff'}));glint.position.set(-.12,.16,.25);g.add(glint);}
+ g.position.set(b.x??0,b.y??0,b.z??0);
+ // Orient the drilled hole along the tangent of the bracelet.
+ if(b.type==='round'||b.type==='pearl')g.rotation.z=Math.atan2(b.y??0,b.x??1)+Math.PI/2;
+ g.userData.index=i;
  if(i===selectedIndex){const ring=new THREE.Mesh(new THREE.TorusGeometry(.43,.025,8,32),new THREE.MeshBasicMaterial({color:'#df78a7'}));g.add(ring);}
  return g;
 }
