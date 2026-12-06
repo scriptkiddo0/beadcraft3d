@@ -268,7 +268,7 @@ $('types').innerHTML=types.map(([v,ico,n],i)=>`<button class="type ${i===0?'sele
 $('types').addEventListener('pointerdown',e=>{const b=e.target.closest('[data-type]');if(!b)return;dragTemplate=b.dataset.type;window.dragBeadPreset=null;dragMoved=false;dragPointerId=e.pointerId;dragStart={x:e.clientX,y:e.clientY};selectedType=dragTemplate;document.querySelectorAll('.type').forEach(x=>x.classList.toggle('selected',x===b));});
 window.addEventListener('pointermove',e=>{if(dragTemplate&&e.pointerId===dragPointerId&&dragStart){const dx=e.clientX-dragStart.x,dy=e.clientY-dragStart.y;if(Math.hypot(dx,dy)>8)dragMoved=true;}});
 function finishPaletteDrag(e){
- if(!dragTemplate)return;
+ if(!dragTemplate||e.pointerId!==dragPointerId)return;
  const stageRect=$('stage').getBoundingClientRect();
  const inside=e.type!=='pointercancel'&&e.clientX>=stageRect.left&&e.clientX<=stageRect.right&&e.clientY>=stageRect.top&&e.clientY<=stageRect.bottom;
  if(inside&&dragMoved){
@@ -316,7 +316,7 @@ renderer.domElement.addEventListener('pointercancel',finishBeadDrag);
 
 $('swatches').innerHTML=palette.map(c=>`<button class="swatch" data-color="${c}" style="background:${c}"></button>`).join('');
 $('swatches').addEventListener('click',e=>{const b=e.target.closest('[data-color]');if(!b)return;selectedColor=b.dataset.color;document.querySelectorAll('.swatch').forEach(x=>x.classList.toggle('selected',x===b));});
-$('applyColor').onclick=()=>{selectedColor=$('customColor').value;if(selectedIndex>=0){snapshot();beads[selectedIndex].color=selectedColor;renderBeads();}};
+$('applyColor').onclick=()=>{selectedColor=$('customColor').value;if(selectedIndex>=0){snapshot();beads[selectedIndex].color=selectedColor;delete beads[selectedIndex].imageData;renderBeads();}};
 $('size').oninput=e=>{$('sizeLabel').textContent=e.target.value+' cm';const oldRadius=braceletRadius;braceletRadius=2.55*(+e.target.value/17);beads.forEach(b=>{const a=Math.atan2(b.y,b.x);b.x=Math.cos(a)*braceletRadius;b.y=Math.sin(a)*braceletRadius;});drawCord();renderBeads();};
 $('count').oninput=e=>$('countLabel').textContent=e.target.value;
 $('arrangeBtn').onclick=()=>{snapshot();const n=+$('count').value;beads=placeOnBracelet(n);selectedIndex=-1;renderBeads();};
