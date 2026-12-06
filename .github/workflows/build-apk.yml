@@ -1,15 +1,20 @@
 
-name: Build Android APK
+name: Build BeadCraft3D APK
 
 on:
-  workflow_dispatch:
   push:
     branches:
       - main
+  workflow_dispatch:
+
+permissions:
+  contents: read
 
 jobs:
   build:
+    name: Build Android APK
     runs-on: ubuntu-latest
+    timeout-minutes: 30
 
     steps:
       - name: Checkout repository
@@ -27,12 +32,9 @@ jobs:
           java-version: 21
 
       - name: Setup Android SDK
-        uses: android-actions/setup-android@v3
+        uses: android-actions/setup-android@v4
         with:
-          packages: |
-            platform-tools
-            platforms;android-35
-            build-tools;35.0.0
+          packages: 'platform-tools platforms;android-35 build-tools;35.0.0'
           accept-android-sdk-licenses: true
 
       - name: Install dependencies
@@ -41,7 +43,10 @@ jobs:
       - name: Create Android project
         run: npx cap add android
 
-      - name: Build APK
+      - name: Sync web application
+        run: npx cap sync android
+
+      - name: Build debug APK
         working-directory: android
         run: |
           chmod +x gradlew
@@ -52,3 +57,5 @@ jobs:
         with:
           name: BeadCraft3D-APK
           path: android/app/build/outputs/apk/debug/app-debug.apk
+          if-no-files-found: error
+          retention-days: 7
