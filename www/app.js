@@ -233,12 +233,19 @@ function hitBead(e){screenRay(e);const hits=raycaster.intersectObjects(group.chi
 $('types').innerHTML=types.map(([v,ico,n],i)=>`<button class="type ${i===0?'selected':''}" data-type="${v}" draggable="false"><i>${ico}</i><small>${n}</small></button>`).join('');
 $('types').addEventListener('pointerdown',e=>{const b=e.target.closest('[data-type]');if(!b)return;dragTemplate=b.dataset.type;dragMoved=false;selectedType=dragTemplate;document.querySelectorAll('.type').forEach(x=>x.classList.toggle('selected',x===b));});
 window.addEventListener('pointermove',e=>{if(dragTemplate)dragMoved=true;});
-window.addEventListener('pointerup',e=>{
+function finishPaletteDrag(e){
  if(!dragTemplate)return;
- const stageRect=$('stage').getBoundingClientRect(),inside=e.clientX>=stageRect.left&&e.clientX<=stageRect.right&&e.clientY>=stageRect.top&&e.clientY<=stageRect.bottom;
- if(inside){const p=pointOnWorkPlane(e);if(p){snapshot();const preset=window.dragBeadPreset,spot=snapToBracelet(p,-1,beads.length+1);beads.push({...preset,type:preset?.type||dragTemplate,color:preset?.color||selectedColor,...spot});selectedIndex=beads.length-1;renderBeads();}}
- document.querySelectorAll('.bead-card.dragging').forEach(x=>x.classList.remove('dragging'));window.dragBeadPreset=null;dragTemplate=null;controls.enabled=true;
-});
+ const stageRect=$('stage').getBoundingClientRect();
+ const inside=e.type!=='pointercancel'&&e.clientX>=stageRect.left&&e.clientX<=stageRect.right&&e.clientY>=stageRect.top&&e.clientY<=stageRect.bottom;
+ if(inside){
+  const p=pointOnWorkPlane(e);
+  if(p){snapshot();const preset=window.dragBeadPreset,spot=snapToBracelet(p,-1,beads.length+1);beads.push({...preset,type:preset?.type||dragTemplate,color:preset?.color||selectedColor,...spot});selectedIndex=beads.length-1;renderBeads();}
+ }
+ document.querySelectorAll('.bead-card.dragging').forEach(x=>x.classList.remove('dragging'));
+ window.dragBeadPreset=null;dragTemplate=null;dragMoved=false;controls.enabled=true;
+}
+window.addEventListener('pointerup',finishPaletteDrag);
+window.addEventListener('pointercancel',finishPaletteDrag);
 
 // Drag existing beads freely. Drop on the trash target to delete.
 renderer.domElement.addEventListener('pointerdown',e=>{
