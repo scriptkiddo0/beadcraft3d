@@ -133,6 +133,14 @@ $('beadLibrary')?.addEventListener('pointerdown',e=>{
 function restore(json){beads=JSON.parse(json);selectedIndex=-1;renderBeads();}
 function screenRay(e){const r=renderer.domElement.getBoundingClientRect();pointer.set((e.clientX-r.left)/r.width*2-1,-((e.clientY-r.top)/r.height)*2+1);raycaster.setFromCamera(pointer,camera);}
 function pointOnWorkPlane(e){screenRay(e);const p=new THREE.Vector3();return raycaster.ray.intersectPlane(dragPlane,p)?p:null;}
+// Keep every newly placed or moved bead exactly on the bracelet's circular string path.
+function snapToBracelet(p){
+ const a=Math.atan2(p.y,p.x);
+ return {x:Math.cos(a)*braceletRadius,y:Math.sin(a)*braceletRadius,z:0};
+}
+function orientBeadObject(obj,b){
+ if(b.type==='round'||b.type==='pearl')obj.rotation.z=Math.atan2(b.y,b.x)+Math.PI/2;
+}
 function hitBead(e){screenRay(e);const hits=raycaster.intersectObjects(group.children,true);if(!hits.length)return -1;let o=hits[0].object;while(o.parent&&o.parent!==group)o=o.parent;return Number.isInteger(o.userData.index)?o.userData.index:-1;}
 
 // Drag a bead shape from the palette onto the canvas to create it.
@@ -142,7 +150,7 @@ window.addEventListener('pointermove',e=>{if(dragTemplate)dragMoved=true;});
 window.addEventListener('pointerup',e=>{
  if(!dragTemplate)return;
  const stageRect=$('stage').getBoundingClientRect(),inside=e.clientX>=stageRect.left&&e.clientX<=stageRect.right&&e.clientY>=stageRect.top&&e.clientY<=stageRect.bottom;
- if(inside){const p=pointOnWorkPlane(e);if(p){snapshot();const preset=window.dragBeadPreset;beads.push({...preset,type:preset?.type||dragTemplate,color:preset?.color||selectedColor,x:p.x,y:p.y,z:0});selectedIndex=beads.length-1;renderBeads();}}
+ if(inside){const p=pointOnWorkPlane(e);if(p){snapshot();const preset=window.dragBeadPreset,spot=snapToBracelet(p);beads.push({...preset,type:preset?.type||dragTemplate,color:preset?.color||selectedColor,...spot});selectedIndex=beads.length-1;renderBeads();}}
  document.querySelectorAll('.bead-card.dragging').forEach(x=>x.classList.remove('dragging'));window.dragBeadPreset=null;dragTemplate=null;controls.enabled=true;
 });
 
@@ -159,9 +167,9 @@ renderer.domElement.addEventListener('pointermove',e=>{
  if(!dragState)return;
  const p=pointOnWorkPlane(e); if(!p)return;
  const b=beads[dragState.index]; if(!b)return;
- b.x=p.x+dragState.offsetX; b.y=p.y+dragState.offsetY;
+ const spot=snapToBracelet(p);b.x=spot.x;b.y=spot.y;b.z=0;
  const beadObject=group.children.find(o=>o.userData.index===dragState.index);
- if(beadObject){beadObject.position.set(b.x,b.y,b.z||0);}
+ if(beadObject){beadObject.position.set(b.x,b.y,0);orientBeadObject(beadObject,b);}
  const trash=$('trashDrop');if(trash){const r=trash.getBoundingClientRect();trash.classList.toggle('ready',e.clientX>=r.left&&e.clientX<=r.right&&e.clientY>=r.top&&e.clientY<=r.bottom);}
 });
 function finishBeadDrag(e){
