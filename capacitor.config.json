@@ -1,6 +1,6 @@
 {
   "appId": "com.beadcraft.studio",
   "appName": "Haylo BeadCraft 3D",
-  "webDir": "www",
+  "webDir": "dist",
   "bundledWebRuntime": false
 }
