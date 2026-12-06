@@ -23,10 +23,16 @@ let selectedType='round', selectedColor=palette[0], selectedIndex=-1, beads=[], 
 let braceletRadius=2.55, dragState=null, dragTemplate=null, dragMoved=false;
 
 const scene = new THREE.Scene(); scene.background = new THREE.Color('#fbf1f6');
-const camera = new THREE.PerspectiveCamera(42,1,.1,100); camera.position.set(0,5.7,9.2);
+const camera = new THREE.PerspectiveCamera(42,1,.1,100); camera.position.set(0,0,10.5);
 const renderer = new THREE.WebGLRenderer({antialias:true,preserveDrawingBuffer:true});
 renderer.setPixelRatio(Math.min(devicePixelRatio,2)); renderer.outputColorSpace=THREE.SRGBColorSpace; renderer.shadowMap.enabled=true; $('stage').appendChild(renderer.domElement);
-const controls = new OrbitControls(camera,renderer.domElement); controls.enableDamping=true; controls.minDistance=5; controls.maxDistance=16; controls.target.set(0,0,0);
+const controls = new OrbitControls(camera,renderer.domElement);
+controls.enableDamping=true;
+controls.enableRotate=false; // Fixed overhead designer view, matching the reference video.
+controls.enablePan=false;
+controls.enableZoom=true;
+controls.minDistance=7; controls.maxDistance=15;
+controls.target.set(0,0,0);
 scene.add(new THREE.HemisphereLight(0xffffff,0xd9b6c8,2));
 const key = new THREE.DirectionalLight(0xffffff,2.2); key.position.set(4,7,5); key.castShadow=true; scene.add(key);
 const fill = new THREE.PointLight(0xffffff,70); fill.position.set(-5,2,-4); scene.add(fill);
@@ -180,6 +186,6 @@ $('redoBtn').onclick=()=>{if(!redoStack.length)return;undoStack.push(JSON.string
 $('saveBtn').onclick=()=>{localStorage.setItem('beadcraft4',JSON.stringify({beads,size:$('size').value,count:$('count').value}));$('saveBtn').textContent='Tersimpan ✓';setTimeout(()=>$('saveBtn').textContent='Simpan',1300);};
 $('loadBtn').onclick=()=>{const d=localStorage.getItem('beadcraft4');if(d){const x=JSON.parse(d);beads=x.beads;$('size').value=x.size;$('count').value=x.count;braceletRadius=2.55*(+x.size/17);renderBeads();}};
 $('pngBtn').onclick=()=>{renderer.render(scene,camera);const a=document.createElement('a');a.download='beadcraft4-design.png';a.href=renderer.domElement.toDataURL('image/png');a.click();};
-$('resetView').onclick=()=>{camera.position.set(0,5.7,9.2);controls.target.set(0,0,0);controls.update();};
+$('resetView').onclick=()=>{camera.position.set(0,0,10.5);controls.target.set(0,0,0);controls.update();};
 $('imageInput').onchange=e=>{const f=e.target.files[0];if(!f)return;const img=new Image();img.onload=()=>{const c=document.createElement('canvas'),ctx=c.getContext('2d');c.width=64;c.height=64;ctx.drawImage(img,0,0,64,64);const data=ctx.getImageData(0,0,64,64).data,n=+$('count').value,colors=[];for(let i=0;i<n;i++){const x=Math.floor(i/n*63),p=(32*64+x)*4;colors.push('#'+[data[p],data[p+1],data[p+2]].map(v=>v.toString(16).padStart(2,'0')).join(''));}snapshot();beads=placeOnBracelet(n).map((b,i)=>({...b,color:colors[i]}));renderBeads();URL.revokeObjectURL(img.src);};img.src=URL.createObjectURL(f);};
 document.querySelectorAll('.tab').forEach(b=>b.onclick=()=>{document.querySelectorAll('.tab,.panel').forEach(x=>x.classList.remove('active'));b.classList.add('active');$(b.dataset.tab).classList.add('active');});
