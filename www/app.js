@@ -130,7 +130,7 @@ $('beadFilter')?.addEventListener('change',renderLibrary);
 $('beadLibrary')?.addEventListener('pointerdown',e=>{
  const card=e.target.closest('[data-bead-id]');if(!card)return;
  const preset=beadCatalog.find(b=>b.id===Number(card.dataset.beadId));if(!preset)return;
- dragTemplate=preset.type;window.dragBeadPreset={...preset,type:preset.type==='pearl'?'pearl':preset.type==='crystal'?'crystal':'round'};
+ dragTemplate=preset.type;const shape=preset.family.includes('Spacer')?'spacer':preset.type==='pearl'?'pearl':preset.type==='crystal'?'crystal':'round';window.dragBeadPreset={...preset,type:shape};
  card.classList.add('dragging');dragMoved=false;controls.enabled=false;
 });
 
