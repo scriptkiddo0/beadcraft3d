@@ -1,4 +1,4 @@
-# BeadCraft 4.0 — Smooth Drag & Drop 3D
+# Haylo BeadCraft 3D — Smooth Drag & Drop 3D
 
 - 120 preset manik premium dalam 12 keluarga material/tekstur prosedural.
 - Seret kartu katalog ke area gelang untuk menambahkan manik.
