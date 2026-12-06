@@ -142,7 +142,7 @@ function beadGeometry(type){
 function shapeGeometry(type){
  if(type==='spacer'){
   const torus=new THREE.TorusGeometry(.22,.105,16,40);
-  torus.rotateX(Math.PI/2); // Bore axis is local Y, aligned with the cord tangent.
+  // Default torus bore axis is local Z; the group rotates it onto the cord tangent.
   return torus;
  }
  if(type==='crystal'){
