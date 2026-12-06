@@ -1,28 +1,22 @@
-# BeadCraft 3D
+# BeadCraft 4.0
 
-Aplikasi Android pembuat desain gelang manik-manik. Dibuat dengan HTML/CSS/JavaScript dan Capacitor.
+Aplikasi desain gelang manik-manik dengan pratinjau 3D WebGL.
 
-## Fitur MVP
-- Kanvas gelang melingkar
-- Tambah manik dan aksesori dari katalog
-- Hapus manik dengan mengetuk posisi pada gelang
-- Undo, zoom, pengaturan lingkar pergelangan
-- Ekspor desain menjadi PNG
+## Fitur
+- Gelang 3D yang bisa diputar 360° dan di-zoom dengan sentuhan.
+- Pilihan bentuk manik: bulat, mutiara, kubus, hati, bintang, bunga, spacer, dan charm.
+- Palet warna pastel + warna custom.
+- Tambah, hapus, pilih, dan ubah manik.
+- Impor gambar untuk mengubah warna/pola gambar menjadi susunan manik.
+- Atur ukuran gelang dan jumlah manik otomatis.
+- Undo/redo, simpan desain di perangkat, ekspor PNG.
+- Estimasi harga berdasarkan jumlah manik dan harga per manik.
 
-## Membuat APK lewat GitHub
-1. Buat repository baru di GitHub, misalnya `BeadCraft3D`.
-2. Upload seluruh isi folder proyek ini ke repository (pastikan folder `.github/workflows` ikut ter-upload).
-3. Buka tab **Actions** dan jalankan workflow **Build Android APK** (atau tunggu build setelah push).
-4. Setelah selesai, buka hasil run workflow dan unduh **BeadCraft3D-debug-apk** dari bagian Artifacts.
-5. Ekstrak ZIP artifact, lalu instal `app-debug.apk` di Android. Jika diminta, izinkan instalasi dari sumber ini.
+## Menjalankan di GitHub
+1. Buat repository baru atau buka repository `beadcraft3d`.
+2. Upload seluruh isi ZIP ini (folder `www`, `.github`, dan file konfigurasi) ke root repository.
+3. Untuk APK: buka tab **Actions**, jalankan workflow **Build Android APK**.
+4. Unduh artifact **BeadCraft4-APK** setelah proses selesai.
 
-## Build lokal
-Butuh Node.js 20+, Java 21, Android SDK. Jalankan:
-```bash
-npm install
-npx cap add android
-cd android
-./gradlew assembleDebug
-```
-
-Ini adalah versi awal (MVP); belum ada akun pengguna, sinkronisasi cloud, atau katalog yang dapat dikelola dari server.
+## Catatan
+Three.js dimuat dari CDN, sehingga pratinjau 3D membutuhkan koneksi internet. Untuk APK, workflow membangun proyek Capacitor dan menghasilkan APK debug.
