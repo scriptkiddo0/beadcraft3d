@@ -4,7 +4,8 @@ name: Build Android APK
 on:
   workflow_dispatch:
   push:
-    branches: [main]
+    branches:
+      - main
 
 jobs:
   build:
@@ -25,17 +26,14 @@ jobs:
           distribution: temurin
           java-version: 21
 
-      
       - name: Setup Android SDK
         uses: android-actions/setup-android@v3
         with:
-          api-level: 35
-          build-tools: 35.0.0
-          target: default
-
-        run: |
-          yes | sdkmanager --licenses
-          sdkmanager "platform-tools" "platforms;android-35" "build-tools;35.0.0"
+          packages: |
+            platform-tools
+            platforms;android-35
+            build-tools;35.0.0
+          accept-android-sdk-licenses: true
 
       - name: Install dependencies
         run: npm install
@@ -43,12 +41,14 @@ jobs:
       - name: Create Android project
         run: npx cap add android
 
-      - name: Build debug APK
+      - name: Build APK
         working-directory: android
-        run: chmod +x gradlew && ./gradlew assembleDebug
+        run: |
+          chmod +x gradlew
+          ./gradlew assembleDebug
 
       - name: Upload APK
         uses: actions/upload-artifact@v4
         with:
-          name: BeadCraft3D-debug-apk
+          name: BeadCraft3D-APK
           path: android/app/build/outputs/apk/debug/app-debug.apk
