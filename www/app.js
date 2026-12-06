@@ -140,15 +140,30 @@ function beadGeometry(type){
  return new THREE.LatheGeometry(profile,48);
 }
 function shapeGeometry(type){
- if(type==='cube') return new THREE.BoxGeometry(.48,.48,.48);
- if(type==='spacer') return new THREE.TorusGeometry(.22,.12,12,24);
- if(type==='crystal') return new THREE.OctahedronGeometry(.32,0);
- if(['heart','star','flower'].includes(type)){
+ if(type==='spacer'){
+  const torus=new THREE.TorusGeometry(.22,.105,16,40);
+  torus.rotateX(Math.PI/2); // Bore axis is local Y, aligned with the cord tangent.
+  return torus;
+ }
+ if(type==='crystal'){
+  // Faceted lathe profile with a real central tunnel instead of a solid gemstone.
+  const profile=[new THREE.Vector2(.085,-.25),new THREE.Vector2(.23,-.25),new THREE.Vector2(.34,-.08),new THREE.Vector2(.30,.12),new THREE.Vector2(.085,.25)];
+  return new THREE.LatheGeometry(profile,8);
+ }
+ if(type==='cube'||['heart','star','flower'].includes(type)){
   const s=new THREE.Shape();
-  if(type==='heart'){s.moveTo(0,-.22);s.bezierCurveTo(-.65,.18,-.48,.65,0,.35);s.bezierCurveTo(.48,.65,.65,.18,0,-.22);}
-  else if(type==='star'){for(let i=0;i<10;i++){const a=Math.PI/2+i*Math.PI/5,r=i%2?.16:.36,x=Math.cos(a)*r,y=Math.sin(a)*r;i?s.lineTo(x,y):s.moveTo(x,y);}s.closePath();}
-  else {for(let i=0;i<20;i++){const a=i*Math.PI/10,r=i%2?.19:.34,x=Math.cos(a)*r,y=Math.sin(a)*r;i?s.lineTo(x,y):s.moveTo(x,y);}s.closePath();}
-  return new THREE.ExtrudeGeometry(s,{depth:.12,bevelEnabled:true,bevelSegments:2,steps:1,bevelSize:.035,bevelThickness:.035});
+  if(type==='cube'){
+   s.moveTo(-.22,-.22);s.lineTo(.22,-.22);s.lineTo(.22,.22);s.lineTo(-.22,.22);s.closePath();
+  }else if(type==='heart'){
+   s.moveTo(0,-.22);s.bezierCurveTo(-.65,.18,-.48,.65,0,.35);s.bezierCurveTo(.48,.65,.65,.18,0,-.22);s.closePath();
+  }else if(type==='star'){
+   for(let i=0;i<10;i++){const a=Math.PI/2+i*Math.PI/5,r=i%2?.16:.36,x=Math.cos(a)*r,y=Math.sin(a)*r;i?s.lineTo(x,y):s.moveTo(x,y);}s.closePath();
+  }else{
+   for(let i=0;i<20;i++){const a=i*Math.PI/10,r=i%2?.19:.34,x=Math.cos(a)*r,y=Math.sin(a)*r;i?s.lineTo(x,y):s.moveTo(x,y);}s.closePath();
+  }
+  // A true through-hole keeps the nylon string visible at the center of shaped beads.
+  const bore=new THREE.Path();bore.absellipse(0,0,.082,.082,0,Math.PI*2,true,0);s.holes.push(bore);
+  return new THREE.ExtrudeGeometry(s,{depth:.14,bevelEnabled:true,bevelSegments:3,steps:1,bevelSize:.025,bevelThickness:.025,curveSegments:24});
  }
  return new THREE.SphereGeometry(type==='pearl'?.34:.31,32,24);
 }
@@ -159,8 +174,13 @@ function makeMesh(b,i){
  if(b.type==='pearl'||b.finish==='pearl'){const glint=new THREE.Mesh(new THREE.SphereGeometry(.045,12,12),new THREE.MeshBasicMaterial({color:'#fff'}));glint.position.set(-.12,.16,.25);g.add(glint);}
  g.position.set(b.x??0,b.y??0,b.z??0);
  const beadScale=b.scale??1;g.scale.setScalar(beadScale);
- // Orient the drilled hole along the tangent of the bracelet.
- if(b.type==='round'||b.type==='pearl')g.rotation.z=Math.atan2(b.y??0,b.x??1)+Math.PI/2;
+ // Aim each real bore along the bracelet tangent so the nylon cord passes through its center.
+ const tangent=new THREE.Vector3(-(b.y??0),b.x??1,0).normalize();
+ if(['cube','heart','star','flower','spacer'].includes(b.type)){
+  g.quaternion.setFromUnitVectors(new THREE.Vector3(0,0,1),tangent);
+ }else if(b.type==='round'||b.type==='pearl'||b.type==='crystal'){
+  g.quaternion.setFromUnitVectors(new THREE.Vector3(0,1,0),tangent);
+ }
  g.userData.index=i;
  if(i===selectedIndex){const ring=new THREE.Mesh(new THREE.TorusGeometry(.43,.025,8,32),new THREE.MeshBasicMaterial({color:'#df78a7'}));g.add(ring);}
  return g;
@@ -225,7 +245,9 @@ function snapToBracelet(p,excludeIndex=-1,targetCount=beads.length+1){
  return {x:Math.cos(a)*braceletRadius,y:Math.sin(a)*braceletRadius,z:0,scale};
 }
 function orientBeadObject(obj,b){
- if(b.type==='round'||b.type==='pearl')obj.rotation.z=Math.atan2(b.y,b.x)+Math.PI/2;
+ const tangent=new THREE.Vector3(-b.y,b.x,0).normalize();
+ if(['cube','heart','star','flower','spacer'].includes(b.type))obj.quaternion.setFromUnitVectors(new THREE.Vector3(0,0,1),tangent);
+ else if(b.type==='round'||b.type==='pearl'||b.type==='crystal')obj.quaternion.setFromUnitVectors(new THREE.Vector3(0,1,0),tangent);
 }
 function hitBead(e){screenRay(e);const hits=raycaster.intersectObjects(group.children,true);if(!hits.length)return -1;let o=hits[0].object;while(o.parent&&o.parent!==group)o=o.parent;return Number.isInteger(o.userData.index)?o.userData.index:-1;}
 
