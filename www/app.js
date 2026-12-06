@@ -195,7 +195,7 @@ function renderBeads(){
 }
 function resize(){const w=$('stage').clientWidth,h=$('stage').clientHeight;camera.aspect=w/h;camera.updateProjectionMatrix();renderer.setSize(w,h,false);}
 new ResizeObserver(resize).observe($('stage')); resize();
-function animate(){requestAnimationFrame(animate);controls.update();renderer.render(scene,camera);} animate(); $('loading').style.display='none';
+function animate(){requestAnimationFrame(animate);\n // Ease bead motion toward its drag target so touch movement feels fluid rather than jumpy.\n group.children.forEach(obj=>{const t=obj.userData.dragTarget;if(t){obj.position.lerp(t.position,.34);obj.quaternion.slerp(t.quaternion,.34);if(obj.position.distanceTo(t.position)<.001){obj.position.copy(t.position);obj.quaternion.copy(t.quaternion);obj.userData.dragTarget=null;}}});\n controls.update();renderer.render(scene,camera);} animate(); $('loading').style.display='none';
 function placeOnBracelet(n){const scale=scaleForCount(n);return Array.from({length:n},(_,i)=>{const a=i/n*Math.PI*2-Math.PI/2;return {id:`basic-${i%palette.length}`,family:'Basic Pearl',finish:'pearl',type:'pearl',color:palette[i%palette.length],scale,x:Math.cos(a)*braceletRadius,y:Math.sin(a)*braceletRadius,z:0};});}
 drawCord(); beads=placeOnBracelet(24); renderBeads();
 // Premium catalog: every swatch is a textured material preset, not just a flat color.
@@ -284,7 +284,7 @@ renderer.domElement.addEventListener('pointermove',e=>{
  const b=beads[dragState.index]; if(!b)return;
  const spot=snapToBracelet(p,dragState.index,beads.length);b.x=spot.x;b.y=spot.y;b.z=0;b.scale=spot.scale;
  const beadObject=group.children.find(o=>o.userData.index===dragState.index);
- if(beadObject){beadObject.position.set(b.x,b.y,0);beadObject.scale.setScalar(b.scale??1);orientBeadObject(beadObject,b);}
+ if(beadObject){\n  const targetPosition=new THREE.Vector3(b.x,b.y,0);\n  const targetObject=new THREE.Object3D();orientBeadObject(targetObject,b);\n  beadObject.userData.dragTarget={position:targetPosition,quaternion:targetObject.quaternion.clone()};\n  beadObject.scale.setScalar(b.scale??1);\n }
  const trash=$('trashDrop');if(trash){const r=trash.getBoundingClientRect();trash.classList.toggle('ready',e.clientX>=r.left&&e.clientX<=r.right&&e.clientY>=r.top&&e.clientY<=r.bottom);}
 });
 function finishBeadDrag(e){
@@ -292,7 +292,7 @@ function finishBeadDrag(e){
  const trash=$('trashDrop');let remove=false;
  if(trash){const r=trash.getBoundingClientRect();remove=e.clientX>=r.left&&e.clientX<=r.right&&e.clientY>=r.top&&e.clientY<=r.bottom;trash.classList.remove('ready');}
  if(remove){beads.splice(dragState.index,1);selectedIndex=-1;}
- dragState=null;controls.enabled=true;renderBeads();
+ dragState=null;controls.enabled=true;if(remove)renderBeads();else{$('countLabel').textContent=beads.length;$('totalPrice').textContent='Rp '+(beads.length*(+$('price').value||0)).toLocaleString('id-ID');}
 }
 renderer.domElement.addEventListener('pointerup',finishBeadDrag);
 renderer.domElement.addEventListener('pointercancel',finishBeadDrag);
