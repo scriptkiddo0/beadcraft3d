@@ -1,64 +1,172 @@
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 
-const $=id=>document.getElementById(id);
-const palette=['#f4a9c8','#f7c9d9','#f6d98c','#b8dfd0','#b9d7f2','#cdb9e9','#ffffff','#e8a58c','#a9c6ad','#d9c0a7','#f2a4a4','#a9dfe1'];
-const types=[['round','●','Bulat'],['pearl','◉','Mutiara'],['cube','▣','Kubus'],['heart','♥','Hati'],['star','★','Bintang'],['flower','✿','Bunga'],['spacer','⊙','Spacer'],['crystal','◇','Kristal']];
-let selectedType='round',selectedColor=palette[0],selectedIndex=-1,beads=[],undoStack=[],redoStack=[];
-const scene=new THREE.Scene();scene.background=new THREE.Color('#fbf1f6');
-const camera=new THREE.PerspectiveCamera(42,1,.1,100);camera.position.set(0,5.7,9.2);
-const renderer=new THREE.WebGLRenderer({antialias:true,preserveDrawingBuffer:true});renderer.setPixelRatio(Math.min(devicePixelRatio,2));renderer.outputColorSpace=THREE.SRGBColorSpace;renderer.shadowMap.enabled=true;$('stage').appendChild(renderer.domElement);
-const controls=new OrbitControls(camera,renderer.domElement);controls.enableDamping=true;controls.minDistance=5;controls.maxDistance=16;controls.target.set(0,0,0);
+const $ = id => document.getElementById(id);
+const palette = ['#f4a9c8','#f7c9d9','#f6d98c','#b8dfd0','#b9d7f2','#cdb9e9','#ffffff','#e8a58c','#a9c6ad','#d9c0a7','#f2a4a4','#a9dfe1'];
+const families=[
+ ['pearl','Freshwater Pearl','pearl',['#fff1e8','#f7d9df','#e9e2d7','#f6e6ad','#d7e9e6','#e8dafa','#f5c9d7','#fffaf0','#c9d9e8','#e6c6b4']],
+ ['pearl','Baroque Pearl','pearl',['#f5e5d8','#e9d4d1','#fff0dc','#d8e4df','#e9dff1','#f2d7b7','#f7e8e9','#d8c7b8','#f9f1df','#c8d8d7']],
+ ['glass','Murano Swirl','glass',['#d85b72','#2d8c9b','#e5a84b','#6b79bd','#59a58a','#c66f9e','#8c5aa6','#e8d5ad','#4b7898','#d77e55']],
+ ['glass','Iridescent Glass','glass',['#b7d9e8','#e8b9d0','#c7b9e8','#b8e0d0','#f2d8a5','#d9e5ed','#e7c5b7','#b9c8ef','#f1d4e2','#d2e6c6']],
+ ['stone','Natural Agate','stone',['#a95d55','#6c8792','#c49a70','#657a66','#8d6b9e','#b7a18d','#596d82','#b46f83','#8b8872','#d1b28d']],
+ ['stone','Marble Vein','stone',['#f4eee7','#d7dce3','#e8d9d4','#c9d7d4','#e9e0c8','#d9d1e8','#d8c2b8','#c7d2df','#eee2dc','#d2d0c8']],
+ ['stone','Gemstone Cut','crystal',['#6c9acb','#9b6cbb','#4a9a83','#d65b69','#e2b54f','#5d78b8','#54a6a2','#b47a9a','#d78d54','#7c8d9d']],
+ ['metal','Gold & Metallic','metal',['#c69a45','#d7b66c','#b9bdc6','#bd805b','#d5d0c2','#9dabb7','#b58b55','#d9c5a0','#9e9b94','#c7a1a9']],
+ ['metal','Metallic Spacer','metal',['#c5a15c','#b9c1c8','#c28e78','#d7bd82','#8f9aa5','#b8a4a0','#d6d0c3','#aa8c60','#c4b7a7','#9ba6a9']],
+ ['resin','Pressed Flower Resin','resin',['#f3c4d6','#e7d3ad','#c6dfcf','#c7d8ee','#e6c6a9','#d7c7eb','#f1d8dc','#b6d6d0','#e8d6bd','#d9b8c8']],
+ ['resin','Confetti & Glitter','resin',['#e9a5c4','#8dc9d1','#d8b4e8','#e6c46f','#e68d75','#9cb9e5','#c3d8ad','#dcadc0','#9d94c9','#d7b9a0']],
+ ['resin','Ceramic Artisan','resin',['#d9a08e','#b6c7b4','#e8d5b2','#a9b9d0','#c8a9b9','#e7c5a5','#9eb7b2','#d6c7df','#c4a77f','#d3d7c8']]
+];
+const beadCatalog=families.flatMap((f,fi)=>f[3].map((color,i)=>({id:fi*10+i,category:f[0],family:f[1],type:f[2],color,name:`${f[1]} ${String(i+1).padStart(2,'0')}`,finish:f[0]})));
+const types = [['round','●','Bulat'],['pearl','◉','Mutiara'],['cube','▣','Kubus'],['heart','♥','Hati'],['star','★','Bintang'],['flower','✿','Bunga'],['spacer','⊙','Spacer'],['crystal','◇','Kristal']];
+let selectedType='round', selectedColor=palette[0], selectedIndex=-1, beads=[], undoStack=[], redoStack=[];
+let braceletRadius=2.55, dragState=null, dragTemplate=null, dragMoved=false;
+
+const scene = new THREE.Scene(); scene.background = new THREE.Color('#fbf1f6');
+const camera = new THREE.PerspectiveCamera(42,1,.1,100); camera.position.set(0,5.7,9.2);
+const renderer = new THREE.WebGLRenderer({antialias:true,preserveDrawingBuffer:true});
+renderer.setPixelRatio(Math.min(devicePixelRatio,2)); renderer.outputColorSpace=THREE.SRGBColorSpace; renderer.shadowMap.enabled=true; $('stage').appendChild(renderer.domElement);
+const controls = new OrbitControls(camera,renderer.domElement); controls.enableDamping=true; controls.minDistance=5; controls.maxDistance=16; controls.target.set(0,0,0);
 scene.add(new THREE.HemisphereLight(0xffffff,0xd9b6c8,2));
-const key=new THREE.DirectionalLight(0xffffff,2.2);key.position.set(4,7,5);key.castShadow=true;scene.add(key);
-const fill=new THREE.PointLight(0xffffff,70);fill.position.set(-5,2,-4);scene.add(fill);
-const group=new THREE.Group();scene.add(group);
-let braceletRadius=2.55;
-function snapshot(){undoStack.push(JSON.stringify(beads));if(undoStack.length>40)undoStack.shift();redoStack=[]}
-function material(color){return new THREE.MeshPhysicalMaterial({color,roughness:.22,metalness:.04,clearcoat:.8,clearcoatRoughness:.12})}
+const key = new THREE.DirectionalLight(0xffffff,2.2); key.position.set(4,7,5); key.castShadow=true; scene.add(key);
+const fill = new THREE.PointLight(0xffffff,70); fill.position.set(-5,2,-4); scene.add(fill);
+const cordGroup = new THREE.Group(); scene.add(cordGroup);
+const group = new THREE.Group(); scene.add(group);
+function drawCord(){
+ while(cordGroup.children.length){const o=cordGroup.children.pop();o.geometry?.dispose();o.material?.dispose();}
+ // A continuous, slightly translucent nylon string remains visible through the center of the beads.
+ const pts=[];for(let i=0;i<96;i++){const a=i/96*Math.PI*2;pts.push(new THREE.Vector3(Math.cos(a)*braceletRadius,Math.sin(a)*braceletRadius,-.16));}
+ const curve=new THREE.CatmullRomCurve3(pts,true,'catmullrom',.35);
+ const tube=new THREE.Mesh(new THREE.TubeGeometry(curve,192,.035,10,true),new THREE.MeshPhysicalMaterial({color:'#d8c9bd',roughness:.22,metalness:.12,transparent:true,opacity:.95,clearcoat:1}));
+ tube.renderOrder=0;cordGroup.add(tube);
+ const highlight=new THREE.Mesh(new THREE.TubeGeometry(curve,192,.012,8,true),new THREE.MeshBasicMaterial({color:'#fff5e9',transparent:true,opacity:.9}));
+ highlight.position.z=.025;cordGroup.add(highlight);
+}
+const dragPlane = new THREE.Plane(new THREE.Vector3(0,0,1),0);
+const raycaster = new THREE.Raycaster();
+const pointer = new THREE.Vector2();
+
+function snapshot(){ undoStack.push(JSON.stringify(beads)); if(undoStack.length>40) undoStack.shift(); redoStack=[]; }
+const textureCache=new Map();
+function makeTexture(bead){
+ const key=bead.id;if(textureCache.has(key))return textureCache.get(key);
+ const c=document.createElement('canvas');c.width=256;c.height=256;const x=c.getContext('2d');x.fillStyle=bead.color;x.fillRect(0,0,256,256);
+ const rand=(n)=>{let v=Math.sin((n+1)*127.1+bead.id*311.7)*43758.5453;return v-Math.floor(v)};
+ if(bead.finish==='glass'||bead.finish==='resin'||bead.finish==='stone'){
+  for(let i=0;i<34;i++){x.beginPath();let yy=rand(i)*256;x.moveTo(0,yy);x.bezierCurveTo(70,yy-35+rand(i+3)*70,170,yy+35-rand(i+5)*70,256,yy-15+rand(i+7)*30);x.strokeStyle=bead.finish==='stone'?'rgba(255,255,255,.23)':'rgba(255,255,255,.28)';x.lineWidth=2+rand(i+8)*8;x.stroke();}
+  if(bead.family.includes('Flower'))for(let i=0;i<8;i++){let a=i*Math.PI/4,px=128+Math.cos(a)*52,py=128+Math.sin(a)*52;x.beginPath();x.arc(px,py,16,0,Math.PI*2);x.fillStyle='rgba(255,245,225,.65)';x.fill();}
+  if(bead.family.includes('Glitter')||bead.family.includes('Murano'))for(let i=0;i<170;i++){x.beginPath();x.arc(rand(i+50)*256,rand(i+90)*256,1+rand(i+130)*2.8,0,Math.PI*2);x.fillStyle=`rgba(255,255,255,${.25+rand(i+180)*.65})`;x.fill();}
+ }
+ if(bead.finish==='metal'){for(let i=0;i<256;i+=5){x.fillStyle=`rgba(255,255,255,${.04+rand(i)*.12})`;x.fillRect(i,0,2,256)}}
+ const tex=new THREE.CanvasTexture(c);tex.colorSpace=THREE.SRGBColorSpace;tex.wrapS=tex.wrapT=THREE.RepeatWrapping;textureCache.set(key,tex);return tex;
+}
+function material(bead){const metal=bead.finish==='metal',glass=bead.finish==='glass';return new THREE.MeshPhysicalMaterial({color:'#ffffff',map:makeTexture(bead),roughness:bead.type==='pearl'?.16:metal?.24:glass?.12:.32,metalness:metal?.72:.04,clearcoat:1,clearcoatRoughness:.08,iridescence:bead.type==='pearl'||glass?.65:0,iridescenceIOR:1.3,transparent:false});}
+function beadGeometry(type){if(type==='crystal')return new THREE.IcosahedronGeometry(.34,1);if(type==='cube')return new THREE.BoxGeometry(.48,.48,.48,2,2,2);if(type==='spacer')return new THREE.TorusGeometry(.23,.12,16,32);if(type==='barrel')return new THREE.CylinderGeometry(.27,.27,.42,32,1);if(type==='disc')return new THREE.CylinderGeometry(.34,.34,.18,40);return new THREE.SphereGeometry(type==='pearl'?.34:.31,48,32);}
 function shapeGeometry(type){
- if(type==='cube')return new THREE.BoxGeometry(.48,.48,.48,1,1,1);
- if(type==='spacer')return new THREE.TorusGeometry(.22,.12,12,24);
- if(type==='crystal')return new THREE.OctahedronGeometry(.32,0);
- if(type==='heart'||type==='star'||type==='flower'){
+ if(type==='cube') return new THREE.BoxGeometry(.48,.48,.48);
+ if(type==='spacer') return new THREE.TorusGeometry(.22,.12,12,24);
+ if(type==='crystal') return new THREE.OctahedronGeometry(.32,0);
+ if(['heart','star','flower'].includes(type)){
   const s=new THREE.Shape();
-  if(type==='heart'){s.moveTo(0,-.22);s.bezierCurveTo(-.65,.18,-.48,.65,0,.35);s.bezierCurveTo(.48,.65,.65,.18,0,-.22)}
-  else if(type==='star'){for(let i=0;i<10;i++){let a=Math.PI/2+i*Math.PI/5,r=i%2?.16:.36,x=Math.cos(a)*r,y=Math.sin(a)*r;i?s.lineTo(x,y):s.moveTo(x,y)}s.closePath()}
-  else {for(let i=0;i<20;i++){let a=i*Math.PI/10,r=i%2?.19:.34,x=Math.cos(a)*r,y=Math.sin(a)*r;i?s.lineTo(x,y):s.moveTo(x,y)}s.closePath()}
+  if(type==='heart'){s.moveTo(0,-.22);s.bezierCurveTo(-.65,.18,-.48,.65,0,.35);s.bezierCurveTo(.48,.65,.65,.18,0,-.22);}
+  else if(type==='star'){for(let i=0;i<10;i++){const a=Math.PI/2+i*Math.PI/5,r=i%2?.16:.36,x=Math.cos(a)*r,y=Math.sin(a)*r;i?s.lineTo(x,y):s.moveTo(x,y);}s.closePath();}
+  else {for(let i=0;i<20;i++){const a=i*Math.PI/10,r=i%2?.19:.34,x=Math.cos(a)*r,y=Math.sin(a)*r;i?s.lineTo(x,y):s.moveTo(x,y);}s.closePath();}
   return new THREE.ExtrudeGeometry(s,{depth:.12,bevelEnabled:true,bevelSegments:2,steps:1,bevelSize:.035,bevelThickness:.035});
  }
  return new THREE.SphereGeometry(type==='pearl'?.34:.31,32,24);
 }
 function makeMesh(b,i){
- const g=new THREE.Group(),geo=shapeGeometry(b.type),m=new THREE.Mesh(geo,material(b.color));m.castShadow=true;m.receiveShadow=true;g.add(m);
- if(b.type==='pearl'){const glint=new THREE.Mesh(new THREE.SphereGeometry(.055,12,12),new THREE.MeshBasicMaterial({color:'#ffffff'}));glint.position.set(-.12,.16,.25);g.add(glint)}
- const angle=(i/Math.max(beads.length,1))*Math.PI*2-Math.PI/2;
- g.position.set(Math.cos(angle)*braceletRadius,Math.sin(angle)*braceletRadius,0);
- g.lookAt(0,0,0);g.rotateX(Math.PI/2);g.userData.index=i;return g;
+ const g=new THREE.Group(), m=new THREE.Mesh(beadGeometry(b.type),material(b));
+ m.castShadow=true; m.receiveShadow=true; g.add(m);
+ if(b.type==='pearl'||b.finish==='pearl'){const glint=new THREE.Mesh(new THREE.SphereGeometry(.055,12,12),new THREE.MeshBasicMaterial({color:'#fff'}));glint.position.set(-.12,.16,.25);g.add(glint);}
+ g.position.set(b.x??0,b.y??0,b.z??0); g.userData.index=i;
+ if(i===selectedIndex){const ring=new THREE.Mesh(new THREE.TorusGeometry(.43,.025,8,32),new THREE.MeshBasicMaterial({color:'#df78a7'}));g.add(ring);}
+ return g;
 }
-function renderBeads(){while(group.children.length)group.remove(group.children[0]);beads.forEach((b,i)=>{let m=makeMesh(b,i);if(i===selectedIndex){const ring=new THREE.Mesh(new THREE.TorusGeometry(.42,.025,8,32),new THREE.MeshBasicMaterial({color:'#e17ba8'}));ring.position.copy(m.position);group.add(ring)}group.add(m)});$('countLabel').textContent=beads.length;$('totalPrice').textContent='Rp '+(beads.length*(+$('price').value||0)).toLocaleString('id-ID')}
-function resize(){const w=$('stage').clientWidth,h=$('stage').clientHeight;camera.aspect=w/h;camera.updateProjectionMatrix();renderer.setSize(w,h,false)}new ResizeObserver(resize).observe($('stage'));resize();
-function animate(){requestAnimationFrame(animate);controls.update();renderer.render(scene,camera)}animate();$('loading').style.display='none';
-function initial(){beads=Array.from({length:24},(_,i)=>({type:'round',color:palette[i%palette.length]}));renderBeads()}initial();
-function add(type=selectedType){snapshot();beads.push({type,color:selectedColor});selectedIndex=beads.length-1;renderBeads()}
-function restore(json){beads=JSON.parse(json);selectedIndex=-1;renderBeads()}
-$('types').innerHTML=types.map(([v,ico,n],i)=>`<button class="type ${i===0?'selected':''}" data-type="${v}"><i>${ico}</i><small>${n}</small></button>`).join('');
-$('types').addEventListener('click',e=>{let b=e.target.closest('[data-type]');if(!b)return;selectedType=b.dataset.type;document.querySelectorAll('.type').forEach(x=>x.classList.toggle('selected',x===b))});
+function renderBeads(){
+ while(group.children.length){const o=group.children.pop();o.traverse(n=>{if(n.geometry)n.geometry.dispose();if(n.material){if(Array.isArray(n.material))n.material.forEach(m=>m.dispose());else n.material.dispose();}});}
+ beads.forEach((b,i)=>group.add(makeMesh(b,i)));
+ $('countLabel').textContent=beads.length; $('totalPrice').textContent='Rp '+(beads.length*(+$('price').value||0)).toLocaleString('id-ID');
+}
+function resize(){const w=$('stage').clientWidth,h=$('stage').clientHeight;camera.aspect=w/h;camera.updateProjectionMatrix();renderer.setSize(w,h,false);}
+new ResizeObserver(resize).observe($('stage')); resize();
+function animate(){requestAnimationFrame(animate);controls.update();renderer.render(scene,camera);} animate(); $('loading').style.display='none';
+function placeOnBracelet(n){return Array.from({length:n},(_,i)=>{const a=i/n*Math.PI*2-Math.PI/2;return {type:'round',color:palette[i%palette.length],x:Math.cos(a)*braceletRadius,y:Math.sin(a)*braceletRadius,z:0};});}
+beads=placeOnBracelet(24); renderBeads();
+// Premium catalog: every swatch is a textured material preset, not just a flat color.
+function renderLibrary(){
+ const host=$('beadLibrary'); if(!host)return;
+ const q=($('beadSearch')?.value||'').toLowerCase(), f=$('beadFilter')?.value||'all';
+ host.innerHTML=beadCatalog.filter(b=>(f==='all'||b.category===f)&&(!q||(b.name+' '+b.family+' '+b.finish).toLowerCase().includes(q))).map(b=>
+ `<button class="bead-card" data-bead-id="${b.id}" type="button"><span class="bead-thumb" style="--bead:${b.color};--finish:${b.finish}"><i></i></span><b>${b.family}</b><small>${b.name.replace(b.family,'').trim()} · 3D</small></button>`
+ ).join('');
+}
+renderLibrary();
+$('beadSearch')?.addEventListener('input',renderLibrary);
+$('beadFilter')?.addEventListener('change',renderLibrary);
+$('beadLibrary')?.addEventListener('pointerdown',e=>{
+ const card=e.target.closest('[data-bead-id]');if(!card)return;
+ const preset=beadCatalog.find(b=>b.id===Number(card.dataset.beadId));if(!preset)return;
+ dragTemplate=preset.type;window.dragBeadPreset={...preset,type:preset.type==='pearl'?'pearl':preset.type==='crystal'?'crystal':'round'};
+ card.classList.add('dragging');dragMoved=false;controls.enabled=false;
+});
+
+function restore(json){beads=JSON.parse(json);selectedIndex=-1;renderBeads();}
+function screenRay(e){const r=renderer.domElement.getBoundingClientRect();pointer.set((e.clientX-r.left)/r.width*2-1,-((e.clientY-r.top)/r.height)*2+1);raycaster.setFromCamera(pointer,camera);}
+function pointOnWorkPlane(e){screenRay(e);const p=new THREE.Vector3();return raycaster.ray.intersectPlane(dragPlane,p)?p:null;}
+function hitBead(e){screenRay(e);const hits=raycaster.intersectObjects(group.children,true);if(!hits.length)return -1;let o=hits[0].object;while(o.parent&&o.parent!==group)o=o.parent;return Number.isInteger(o.userData.index)?o.userData.index:-1;}
+
+// Drag a bead shape from the palette onto the canvas to create it.
+$('types').innerHTML=types.map(([v,ico,n],i)=>`<button class="type ${i===0?'selected':''}" data-type="${v}" draggable="false"><i>${ico}</i><small>${n}</small></button>`).join('');
+$('types').addEventListener('pointerdown',e=>{const b=e.target.closest('[data-type]');if(!b)return;dragTemplate=b.dataset.type;dragMoved=false;selectedType=dragTemplate;document.querySelectorAll('.type').forEach(x=>x.classList.toggle('selected',x===b));});
+window.addEventListener('pointermove',e=>{if(dragTemplate)dragMoved=true;});
+window.addEventListener('pointerup',e=>{
+ if(!dragTemplate)return;
+ const stageRect=$('stage').getBoundingClientRect(),inside=e.clientX>=stageRect.left&&e.clientX<=stageRect.right&&e.clientY>=stageRect.top&&e.clientY<=stageRect.bottom;
+ if(inside){const p=pointOnWorkPlane(e);if(p){snapshot();const preset=window.dragBeadPreset;beads.push({...preset,type:preset?.type||dragTemplate,color:preset?.color||selectedColor,x:p.x,y:p.y,z:0});selectedIndex=beads.length-1;renderBeads();}}
+ document.querySelectorAll('.bead-card.dragging').forEach(x=>x.classList.remove('dragging'));window.dragBeadPreset=null;dragTemplate=null;controls.enabled=true;
+});
+
+// Drag existing beads freely. Drop on the trash target to delete.
+renderer.domElement.addEventListener('pointerdown',e=>{
+ if(dragTemplate)return;
+ const i=hitBead(e); if(i<0)return;
+ const p=pointOnWorkPlane(e); if(!p)return;
+ snapshot(); selectedIndex=i; selectedType=beads[i].type; selectedColor=beads[i].color;
+ dragState={index:i,offsetX:beads[i].x-p.x,offsetY:beads[i].y-p.y,pointerId:e.pointerId};
+ controls.enabled=false; renderer.domElement.setPointerCapture(e.pointerId); renderBeads(); e.preventDefault();
+});
+renderer.domElement.addEventListener('pointermove',e=>{
+ if(!dragState)return;
+ const p=pointOnWorkPlane(e); if(!p)return;
+ const b=beads[dragState.index]; if(!b)return;
+ b.x=p.x+dragState.offsetX; b.y=p.y+dragState.offsetY;
+ const beadObject=group.children.find(o=>o.userData.index===dragState.index);
+ if(beadObject){beadObject.position.set(b.x,b.y,b.z||0);}
+ const trash=$('trashDrop');if(trash){const r=trash.getBoundingClientRect();trash.classList.toggle('ready',e.clientX>=r.left&&e.clientX<=r.right&&e.clientY>=r.top&&e.clientY<=r.bottom);}
+});
+function finishBeadDrag(e){
+ if(!dragState)return;
+ const trash=$('trashDrop');let remove=false;
+ if(trash){const r=trash.getBoundingClientRect();remove=e.clientX>=r.left&&e.clientX<=r.right&&e.clientY>=r.top&&e.clientY<=r.bottom;trash.classList.remove('ready');}
+ if(remove){beads.splice(dragState.index,1);selectedIndex=-1;}
+ dragState=null;controls.enabled=true;renderBeads();
+}
+renderer.domElement.addEventListener('pointerup',finishBeadDrag);
+renderer.domElement.addEventListener('pointercancel',finishBeadDrag);
+
 $('swatches').innerHTML=palette.map(c=>`<button class="swatch" data-color="${c}" style="background:${c}"></button>`).join('');
-$('swatches').addEventListener('click',e=>{let b=e.target.closest('[data-color]');if(!b)return;selectedColor=b.dataset.color;document.querySelectorAll('.swatch').forEach(x=>x.classList.toggle('selected',x===b))});
-$('applyColor').onclick=()=>{$('customColor').value=selectedColor=$('customColor').value;if(selectedIndex>=0){snapshot();beads[selectedIndex].color=selectedColor;renderBeads()}};
-$('addBtn').onclick=()=>add();$('removeBtn').onclick=()=>{if(selectedIndex<0)return;snapshot();beads.splice(selectedIndex,1);selectedIndex=-1;renderBeads()};
-document.querySelectorAll('[data-charm]').forEach(b=>b.onclick=()=>add(b.dataset.charm));
-$('size').oninput=e=>{$('sizeLabel').textContent=e.target.value+' cm';braceletRadius=2.55*(+e.target.value/17);renderBeads()};
+$('swatches').addEventListener('click',e=>{const b=e.target.closest('[data-color]');if(!b)return;selectedColor=b.dataset.color;document.querySelectorAll('.swatch').forEach(x=>x.classList.toggle('selected',x===b));});
+$('applyColor').onclick=()=>{selectedColor=$('customColor').value;if(selectedIndex>=0){snapshot();beads[selectedIndex].color=selectedColor;renderBeads();}};
+$('size').oninput=e=>{$('sizeLabel').textContent=e.target.value+' cm';braceletRadius=2.55*(+e.target.value/17);drawCord();};
 $('count').oninput=e=>$('countLabel').textContent=e.target.value;
-$('arrangeBtn').onclick=()=>{snapshot();let n=+$('count').value;beads=Array.from({length:n},(_,i)=>({type:beads[i%Math.max(beads.length,1)]?.type||'round',color:beads[i%Math.max(beads.length,1)]?.color||palette[i%palette.length]}));selectedIndex=-1;renderBeads()};
+$('arrangeBtn').onclick=()=>{snapshot();const n=+$('count').value;beads=placeOnBracelet(n);selectedIndex=-1;renderBeads();};
 $('price').oninput=renderBeads;
-$('undoBtn').onclick=()=>{if(!undoStack.length)return;redoStack.push(JSON.stringify(beads));restore(undoStack.pop())};
-$('redoBtn').onclick=()=>{if(!redoStack.length)return;undoStack.push(JSON.stringify(beads));restore(redoStack.pop())};
-$('saveBtn').onclick=()=>{localStorage.setItem('beadcraft4',JSON.stringify({beads,size:$('size').value,count:$('count').value}));$('saveBtn').textContent='Tersimpan ✓';setTimeout(()=>$('saveBtn').textContent='Simpan',1300)};
-$('loadBtn').onclick=()=>{let d=localStorage.getItem('beadcraft4');if(d){let x=JSON.parse(d);beads=x.beads;$('size').value=x.size;$('count').value=x.count;braceletRadius=2.55*(+x.size/17);renderBeads()}};
-$('pngBtn').onclick=()=>{renderer.render(scene,camera);let a=document.createElement('a');a.download='beadcraft4-design.png';a.href=renderer.domElement.toDataURL('image/png');a.click()};
-$('resetView').onclick=()=>{camera.position.set(0,5.7,9.2);controls.target.set(0,0,0);controls.update()};
-$('imageInput').onchange=async e=>{let f=e.target.files[0];if(!f)return;let img=new Image();img.onload=()=>{let c=document.createElement('canvas'),ctx=c.getContext('2d');c.width=64;c.height=64;ctx.drawImage(img,0,0,64,64);let data=ctx.getImageData(0,0,64,64).data;let n=+$('count').value,colors=[];for(let i=0;i<n;i++){let x=Math.floor((i/n)*63),y=32,p=(y*64+x)*4;colors.push('#'+[data[p],data[p+1],data[p+2]].map(v=>v.toString(16).padStart(2,'0')).join(''))}snapshot();beads=colors.map(color=>({type:'round',color}));renderBeads();URL.revokeObjectURL(img.src)};img.src=URL.createObjectURL(f)};
-renderer.domElement.addEventListener('pointerdown',e=>{const rect=renderer.domElement.getBoundingClientRect(),mouse=new THREE.Vector2((e.clientX-rect.left)/rect.width*2-1,-((e.clientY-rect.top)/rect.height)*2+1),ray=new THREE.Raycaster();ray.setFromCamera(mouse,camera);let hits=ray.intersectObjects(group.children,true);if(hits.length){let obj=hits[0].object;while(obj.parent&&obj.parent!==group)obj=obj.parent;if(obj.userData.index!==undefined){selectedIndex=obj.userData.index;selectedType=beads[selectedIndex].type;selectedColor=beads[selectedIndex].color;renderBeads()}}});
-document.querySelectorAll('.tab').forEach(b=>b.onclick=()=>{document.querySelectorAll('.tab,.panel').forEach(x=>x.classList.remove('active'));b.classList.add('active');$(b.dataset.tab).classList.add('active')});
+$('undoBtn').onclick=()=>{if(!undoStack.length)return;redoStack.push(JSON.stringify(beads));restore(undoStack.pop());};
+$('redoBtn').onclick=()=>{if(!redoStack.length)return;undoStack.push(JSON.stringify(beads));restore(redoStack.pop());};
+$('saveBtn').onclick=()=>{localStorage.setItem('beadcraft4',JSON.stringify({beads,size:$('size').value,count:$('count').value}));$('saveBtn').textContent='Tersimpan ✓';setTimeout(()=>$('saveBtn').textContent='Simpan',1300);};
+$('loadBtn').onclick=()=>{const d=localStorage.getItem('beadcraft4');if(d){const x=JSON.parse(d);beads=x.beads;$('size').value=x.size;$('count').value=x.count;braceletRadius=2.55*(+x.size/17);renderBeads();}};
+$('pngBtn').onclick=()=>{renderer.render(scene,camera);const a=document.createElement('a');a.download='beadcraft4-design.png';a.href=renderer.domElement.toDataURL('image/png');a.click();};
+$('resetView').onclick=()=>{camera.position.set(0,5.7,9.2);controls.target.set(0,0,0);controls.update();};
+$('imageInput').onchange=e=>{const f=e.target.files[0];if(!f)return;const img=new Image();img.onload=()=>{const c=document.createElement('canvas'),ctx=c.getContext('2d');c.width=64;c.height=64;ctx.drawImage(img,0,0,64,64);const data=ctx.getImageData(0,0,64,64).data,n=+$('count').value,colors=[];for(let i=0;i<n;i++){const x=Math.floor(i/n*63),p=(32*64+x)*4;colors.push('#'+[data[p],data[p+1],data[p+2]].map(v=>v.toString(16).padStart(2,'0')).join(''));}snapshot();beads=placeOnBracelet(n).map((b,i)=>({...b,color:colors[i]}));renderBeads();URL.revokeObjectURL(img.src);};img.src=URL.createObjectURL(f);};
+document.querySelectorAll('.tab').forEach(b=>b.onclick=()=>{document.querySelectorAll('.tab,.panel').forEach(x=>x.classList.remove('active'));b.classList.add('active');$(b.dataset.tab).classList.add('active');});

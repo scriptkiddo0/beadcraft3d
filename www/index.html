@@ -9,14 +9,18 @@
 <body>
 <header><div><div class="eyebrow">BEAD DESIGN STUDIO</div><h1>BeadCraft <span>4.0</span></h1></div><button id="saveBtn" class="primary">Simpan</button></header>
 <main>
-<section class="viewer card"><div class="viewer-top"><b>Pratinjau 3D</b><span class="live">● LIVE 3D</span></div><div id="stage"><div id="loading">Memuat studio 3D…</div></div><div class="hint">Geser untuk memutar · Cubit untuk zoom</div><div class="view-actions"><button id="resetView">Reset tampilan</button><button id="pngBtn">Ekspor PNG</button></div></section>
+<section class="viewer card"><div class="viewer-top"><b>Pratinjau 3D</b><span class="live">● LIVE 3D</span></div><div id="stage"><div id="loading">Memuat studio 3D…</div><div id="trashDrop" aria-label="Hapus manik">🗑 Geser ke sini untuk hapus</div></div><div class="hint">Geser manik untuk memindahkan · Seret jenis manik ke area 3D untuk menambah · Cubit untuk zoom</div><div class="view-actions"><button id="resetView">Reset tampilan</button><button id="pngBtn">Ekspor PNG</button></div></section>
 <section class="card controls">
 <div class="tabs"><button class="tab active" data-tab="beads">Manik</button><button class="tab" data-tab="design">Desain</button><button class="tab" data-tab="tools">Alat</button></div>
 <div id="beads" class="panel active">
-<h2>Tambah manik</h2><div class="types" id="types"></div>
+<h2>Koleksi Premium · 120 varian</h2>
+<div class="library-tools"><input id="beadSearch" placeholder="Cari: pearl, marble, crystal…"><select id="beadFilter"><option value="all">Semua koleksi</option><option value="pearl">Pearl & shell</option><option value="glass">Glass & crystal</option><option value="stone">Gemstone & marble</option><option value="metal">Metal & luxury</option><option value="resin">Resin & artisan</option></select></div>
+<div id="beadLibrary" class="bead-library"></div>
+<p class="muted">Tahan kartu manik lalu geser ke kanvas 3D. Tekstur dibuat sebagai material 3D prosedural dan dapat diputar bersama model.</p>
+<h2>Bentuk dasar</h2><div class="types" id="types"></div>
 <h2>Warna</h2><div class="swatches" id="swatches"></div><div class="custom-row"><input type="color" id="customColor" value="#f4a9c8"><button id="applyColor">Pakai warna</button></div>
-<div class="row"><button id="addBtn" class="primary">＋ Tambah manik</button><button id="removeBtn">Hapus terpilih</button></div>
-<h2>Charm / aksesori</h2><div class="row"><button data-charm="star">☆ Bintang</button><button data-charm="heart">♡ Hati</button><button data-charm="flower">✿ Bunga</button></div>
+<p class="muted">Cara pakai: tahan jenis manik lalu geser ke area 3D. Geser manik yang sudah ada untuk memindahkannya.</p>
+
 </div>
 <div id="design" class="panel">
 <h2>Ukuran gelang</h2><label>Lingkar gelang <b id="sizeLabel">17 cm</b></label><input id="size" type="range" min="14" max="23" value="17">

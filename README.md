@@ -1,22 +1,12 @@
-# BeadCraft 4.0
+# BeadCraft 4.0 — Smooth Drag & Drop 3D
 
-Aplikasi desain gelang manik-manik dengan pratinjau 3D WebGL.
+- 120 preset manik premium dalam 12 keluarga material/tekstur prosedural.
+- Seret kartu katalog ke area gelang untuk menambahkan manik.
+- Seret manik di kanvas 3D untuk memindahkannya; jatuhkan ke area hapus.
+- Senar nilon transparan terlihat sebagai loop kontinu di balik manik.
+- Preview 3D Three.js dengan kontrol orbit, zoom, dan ekspor PNG.
+- Penyimpanan desain lokal, undo/redo, ukuran gelang dan impor gambar warna.
+- Android APK build via GitHub Actions.
 
-## Fitur
-- Gelang 3D yang bisa diputar 360° dan di-zoom dengan sentuhan.
-- Pilihan bentuk manik: bulat, mutiara, kubus, hati, bintang, bunga, spacer, dan charm.
-- Palet warna pastel + warna custom.
-- Tambah, hapus, pilih, dan ubah manik.
-- Impor gambar untuk mengubah warna/pola gambar menjadi susunan manik.
-- Atur ukuran gelang dan jumlah manik otomatis.
-- Undo/redo, simpan desain di perangkat, ekspor PNG.
-- Estimasi harga berdasarkan jumlah manik dan harga per manik.
-
-## Menjalankan di GitHub
-1. Buat repository baru atau buka repository `beadcraft3d`.
-2. Upload seluruh isi ZIP ini (folder `www`, `.github`, dan file konfigurasi) ke root repository.
-3. Untuk APK: buka tab **Actions**, jalankan workflow **Build Android APK**.
-4. Unduh artifact **BeadCraft4-APK** setelah proses selesai.
-
-## Catatan
-Three.js dimuat dari CDN, sehingga pratinjau 3D membutuhkan koneksi internet. Untuk APK, workflow membangun proyek Capacitor dan menghasilkan APK debug.
+Upload seluruh isi ZIP ke root repository. Buka Actions → Build Android APK.
+Three.js menggunakan CDN; koneksi internet dibutuhkan saat menjalankan aplikasi.
