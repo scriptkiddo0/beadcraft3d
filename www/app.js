@@ -55,16 +55,78 @@ const pointer = new THREE.Vector2();
 function snapshot(){ undoStack.push(JSON.stringify(beads)); if(undoStack.length>40) undoStack.shift(); redoStack=[]; }
 const textureCache=new Map();
 function makeTexture(bead){
- const key=`${bead.id??'basic'}-${bead.color||'#f4a9c8'}-${bead.finish||'basic'}`;if(textureCache.has(key))return textureCache.get(key);
- const c=document.createElement('canvas');c.width=256;c.height=256;const x=c.getContext('2d');x.fillStyle=bead.color||'#f4a9c8';x.fillRect(0,0,256,256);
- const rand=(n)=>{let v=Math.sin((n+1)*127.1+bead.id*311.7)*43758.5453;return v-Math.floor(v)};
- if(bead.finish==='glass'||bead.finish==='resin'||bead.finish==='stone'){
-  for(let i=0;i<34;i++){x.beginPath();let yy=rand(i)*256;x.moveTo(0,yy);x.bezierCurveTo(70,yy-35+rand(i+3)*70,170,yy+35-rand(i+5)*70,256,yy-15+rand(i+7)*30);x.strokeStyle=bead.finish==='stone'?'rgba(255,255,255,.23)':'rgba(255,255,255,.28)';x.lineWidth=2+rand(i+8)*8;x.stroke();}
-  if(bead.family.includes('Flower'))for(let i=0;i<8;i++){let a=i*Math.PI/4,px=128+Math.cos(a)*52,py=128+Math.sin(a)*52;x.beginPath();x.arc(px,py,16,0,Math.PI*2);x.fillStyle='rgba(255,245,225,.65)';x.fill();}
-  if(bead.family.includes('Glitter')||bead.family.includes('Murano'))for(let i=0;i<170;i++){x.beginPath();x.arc(rand(i+50)*256,rand(i+90)*256,1+rand(i+130)*2.8,0,Math.PI*2);x.fillStyle=`rgba(255,255,255,${.25+rand(i+180)*.65})`;x.fill();}
+ const key=`${bead.id??'basic'}-${bead.color||'#f4a9c8'}-${bead.finish||'basic'}-${bead.family||''}`;
+ if(textureCache.has(key))return textureCache.get(key);
+ const canvas=document.createElement('canvas');canvas.width=512;canvas.height=512;
+ const ctx=canvas.getContext('2d'),base=bead.color||'#f4a9c8';
+ ctx.fillStyle=base;ctx.fillRect(0,0,512,512);
+ // Stable string seed: presets and the default bracelet both receive deterministic detail.
+ let seed=0;for(const ch of key)seed=(seed*31+ch.charCodeAt(0))>>>0;
+ const rand=()=>{seed=(seed*1664525+1013904223)>>>0;return seed/4294967296;};
+ const family=bead.family||'',finish=bead.finish||'basic';
+ const grad=ctx.createLinearGradient(0,0,512,512);
+ grad.addColorStop(0,'rgba(255,255,255,.34)');grad.addColorStop(.38,'rgba(255,255,255,0)');
+ grad.addColorStop(.72,'rgba(0,0,0,.04)');grad.addColorStop(1,'rgba(0,0,0,.18)');
+ ctx.fillStyle=grad;ctx.fillRect(0,0,512,512);
+ if(finish==='pearl'||bead.type==='pearl'){
+  // Layered nacre arcs and soft interference bands for a mother-of-pearl finish.
+  for(let i=0;i<44;i++){
+   const y=rand()*512,amp=5+rand()*25;
+   ctx.beginPath();ctx.moveTo(0,y);
+   ctx.bezierCurveTo(130,y-amp,350,y+amp,512,y-amp*.35);
+   ctx.strokeStyle=['rgba(255,255,255,.20)','rgba(239,190,220,.16)','rgba(170,210,220,.13)'][i%3];
+   ctx.lineWidth=2+rand()*7;ctx.stroke();
+  }
+  for(let i=0;i<500;i++){ctx.fillStyle=`rgba(255,255,255,${.025+rand()*.09})`;ctx.fillRect(rand()*512,rand()*512,1+rand()*2,1+rand()*2);}
+ } else if(finish==='stone'){
+  // Agate / marble: mineral ribbons with fine branching hairline veins.
+  for(let i=0;i<26;i++){
+   const y=rand()*512;ctx.beginPath();ctx.moveTo(-10,y);
+   ctx.bezierCurveTo(120,y-90+rand()*180,360,y+90-rand()*180,522,y-50+rand()*100);
+   ctx.strokeStyle=i%3===0?'rgba(255,255,255,.43)':'rgba(45,35,40,.13)';
+   ctx.lineWidth=2+rand()*13;ctx.stroke();
+  }
+  for(let i=0;i<85;i++){
+   const x=rand()*512,y=rand()*512;ctx.beginPath();ctx.moveTo(x,y);
+   ctx.lineTo(x+(rand()-.5)*65,y+(rand()-.5)*65);
+   ctx.strokeStyle='rgba(255,255,255,.22)';ctx.lineWidth=.7+rand()*1.5;ctx.stroke();
+  }
+ } else if(finish==='glass'){
+  // Translucent-looking swirls, suspended bubbles and reflective flecks.
+  for(let i=0;i<30;i++){
+   ctx.beginPath();const y=rand()*512;ctx.moveTo(0,y);
+   ctx.bezierCurveTo(130,y-100+rand()*200,360,y+100-rand()*200,512,y-40+rand()*80);
+   ctx.strokeStyle=i%2?'rgba(255,255,255,.24)':'rgba(25,35,60,.10)';
+   ctx.lineWidth=3+rand()*15;ctx.stroke();
+  }
+  for(let i=0;i<95;i++){
+   const r=1+rand()*7,x=rand()*512,y=rand()*512;ctx.beginPath();ctx.arc(x,y,r,0,Math.PI*2);
+   ctx.strokeStyle='rgba(255,255,255,.35)';ctx.lineWidth=1.5;ctx.stroke();
+   ctx.beginPath();ctx.arc(x-r*.3,y-r*.3,Math.max(.6,r*.22),0,Math.PI*2);ctx.fillStyle='rgba(255,255,255,.55)';ctx.fill();
+  }
+ } else if(finish==='resin'){
+  for(let i=0;i<24;i++){
+   const x=rand()*512,y=rand()*512,r=8+rand()*24;
+   if(family.includes('Flower')){
+    for(let p=0;p<5;p++){const angle=p*Math.PI*2/5;ctx.beginPath();ctx.ellipse(x+Math.cos(angle)*r*.65,y+Math.sin(angle)*r*.65,r*.42,r*.22,angle,0,Math.PI*2);ctx.fillStyle='rgba(255,245,225,.52)';ctx.fill();}
+    ctx.beginPath();ctx.arc(x,y,r*.16,0,Math.PI*2);ctx.fillStyle='rgba(221,174,93,.7)';ctx.fill();
+   }else{
+    ctx.beginPath();ctx.arc(x,y,1+rand()*4,0,Math.PI*2);ctx.fillStyle='rgba(255,255,255,.7)';ctx.fill();
+   }
+  }
+  if(family.includes('Glitter'))for(let i=0;i<650;i++){
+   ctx.save();ctx.translate(rand()*512,rand()*512);ctx.rotate(rand()*Math.PI);
+   ctx.fillStyle=`rgba(255,255,255,${.2+rand()*.65})`;ctx.fillRect(0,0,1+rand()*3,1+rand()*8);ctx.restore();
+  }
+ } else if(finish==='metal'){
+  const metal=ctx.createLinearGradient(0,0,512,0);
+  metal.addColorStop(0,'rgba(0,0,0,.28)');metal.addColorStop(.22,'rgba(255,255,255,.48)');
+  metal.addColorStop(.48,'rgba(255,255,255,.04)');metal.addColorStop(.72,'rgba(255,255,255,.34)');
+  metal.addColorStop(1,'rgba(0,0,0,.22)');ctx.fillStyle=metal;ctx.fillRect(0,0,512,512);
+  for(let i=0;i<512;i+=3){ctx.fillStyle=`rgba(255,255,255,${.025+rand()*.09})`;ctx.fillRect(i,0,1+rand()*2,512);}
  }
- if(bead.finish==='metal'){for(let i=0;i<256;i+=5){x.fillStyle=`rgba(255,255,255,${.04+rand(i)*.12})`;x.fillRect(i,0,2,256)}}
- const tex=new THREE.CanvasTexture(c);tex.colorSpace=THREE.SRGBColorSpace;tex.wrapS=tex.wrapT=THREE.RepeatWrapping;textureCache.set(key,tex);return tex;
+ const tex=new THREE.CanvasTexture(canvas);tex.colorSpace=THREE.SRGBColorSpace;
+ tex.wrapS=tex.wrapT=THREE.RepeatWrapping;tex.anisotropy=4;textureCache.set(key,tex);return tex;
 }
 function material(bead){const metal=bead.finish==='metal',glass=bead.finish==='glass';return new THREE.MeshPhysicalMaterial({color:'#ffffff',map:makeTexture(bead),roughness:bead.type==='pearl'?.16:metal?.24:glass?.12:.32,metalness:metal?.72:.04,clearcoat:1,clearcoatRoughness:.08,iridescence:bead.type==='pearl'||glass?.65:0,iridescenceIOR:1.3,transparent:false});}
 function beadGeometry(type){
