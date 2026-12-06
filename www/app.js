@@ -35,12 +35,12 @@ const group = new THREE.Group(); scene.add(group);
 function drawCord(){
  while(cordGroup.children.length){const o=cordGroup.children.pop();o.geometry?.dispose();o.material?.dispose();}
  // A continuous, slightly translucent nylon string remains visible through the center of the beads.
- const pts=[];for(let i=0;i<96;i++){const a=i/96*Math.PI*2;pts.push(new THREE.Vector3(Math.cos(a)*braceletRadius,Math.sin(a)*braceletRadius,-.16));}
+ const pts=[];for(let i=0;i<96;i++){const a=i/96*Math.PI*2;pts.push(new THREE.Vector3(Math.cos(a)*braceletRadius,Math.sin(a)*braceletRadius,0));}
  const curve=new THREE.CatmullRomCurve3(pts,true,'catmullrom',.35);
- const tube=new THREE.Mesh(new THREE.TubeGeometry(curve,192,.035,10,true),new THREE.MeshPhysicalMaterial({color:'#d8c9bd',roughness:.22,metalness:.12,transparent:true,opacity:.95,clearcoat:1}));
+ const tube=new THREE.Mesh(new THREE.TubeGeometry(curve,256,.026,10,true),new THREE.MeshPhysicalMaterial({color:'#d8c9bd',roughness:.22,metalness:.12,transparent:true,opacity:.95,clearcoat:1}));
  tube.renderOrder=0;cordGroup.add(tube);
- const highlight=new THREE.Mesh(new THREE.TubeGeometry(curve,192,.012,8,true),new THREE.MeshBasicMaterial({color:'#fff5e9',transparent:true,opacity:.9}));
- highlight.position.z=.025;cordGroup.add(highlight);
+ const highlight=new THREE.Mesh(new THREE.TubeGeometry(curve,256,.008,8,true),new THREE.MeshBasicMaterial({color:'#fff5e9',transparent:true,opacity:.9}));
+ highlight.renderOrder=2;cordGroup.add(highlight);
 }
 const dragPlane = new THREE.Plane(new THREE.Vector3(0,0,1),0);
 const raycaster = new THREE.Raycaster();
