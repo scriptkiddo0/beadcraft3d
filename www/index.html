@@ -1,0 +1,14 @@
+<!doctype html>
+<html lang="id"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no"><meta name="theme-color" content="#f8f6fb"><title>BeadCraft 3D</title><link rel="stylesheet" href="style.css"></head>
+<body>
+<header><button class="back" aria-label="Kembali">‹</button><strong>BeadCraft 3D</strong><button id="help">⋯</button></header>
+<main>
+<section class="stats"><div><small>Ukuran gelang</small><b id="sizeRange">18.0–18.4 cm</b><small>Estimasi</small></div><div class="wrist"><small>Lingkar pergelangan</small><b><span id="wrist">16.0</span> cm</b><small id="fit">Sedikit longgar</small></div></section>
+<section class="stage"><canvas id="bracelet" width="700" height="700"></canvas><div class="zoom"><button id="minus">−</button><span id="zoom">100%</span><button id="plus">＋</button></div></section>
+<section class="actions"><button id="undo">↶ Undo</button><button class="primary" id="save">Simpan desain　↗</button><button id="clear">Hapus</button></section>
+<section class="controls"><label>Lingkar pergelangan <b><span id="wristLabel">16.0</span> cm</b></label><input id="wristSlider" type="range" min="12" max="22" step=".1" value="16">
+<div class="search"><span>⌕</span><input id="search" placeholder="Cari manik-manik..."></div>
+<div class="filters"><button class="active" data-filter="all">Semua</button><button data-filter="bead">Manik</button><button data-filter="charm">Aksesori</button></div>
+<div class="catalog" id="catalog"></div>
+</section>
+</main><div id="toast" role="status"></div><script src="app.js"></script></body></html>
