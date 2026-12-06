@@ -96,13 +96,17 @@ function makeMesh(b,i){
  m.castShadow=true; m.receiveShadow=true; g.add(m);
  if(b.type==='pearl'||b.finish==='pearl'){const glint=new THREE.Mesh(new THREE.SphereGeometry(.045,12,12),new THREE.MeshBasicMaterial({color:'#fff'}));glint.position.set(-.12,.16,.25);g.add(glint);}
  g.position.set(b.x??0,b.y??0,b.z??0);
+ const beadScale=b.scale??1;g.scale.setScalar(beadScale);
  // Orient the drilled hole along the tangent of the bracelet.
  if(b.type==='round'||b.type==='pearl')g.rotation.z=Math.atan2(b.y??0,b.x??1)+Math.PI/2;
  g.userData.index=i;
  if(i===selectedIndex){const ring=new THREE.Mesh(new THREE.TorusGeometry(.43,.025,8,32),new THREE.MeshBasicMaterial({color:'#df78a7'}));g.add(ring);}
  return g;
 }
+function scaleForCount(n){return Math.max(.38,Math.min(1,(Math.PI*2*braceletRadius/Math.max(1,n))/.68));}
+function updateBeadScales(){const s=scaleForCount(beads.length);beads.forEach(b=>{b.scale=s;});}
 function renderBeads(){
+ updateBeadScales();
  while(group.children.length){const o=group.children.pop();o.traverse(n=>{if(n.geometry)n.geometry.dispose();if(n.material){if(Array.isArray(n.material))n.material.forEach(m=>m.dispose());else n.material.dispose();}});}
  beads.forEach((b,i)=>group.add(makeMesh(b,i)));
  $('countLabel').textContent=beads.length; $('totalPrice').textContent='Rp '+(beads.length*(+$('price').value||0)).toLocaleString('id-ID');
@@ -110,7 +114,7 @@ function renderBeads(){
 function resize(){const w=$('stage').clientWidth,h=$('stage').clientHeight;camera.aspect=w/h;camera.updateProjectionMatrix();renderer.setSize(w,h,false);}
 new ResizeObserver(resize).observe($('stage')); resize();
 function animate(){requestAnimationFrame(animate);controls.update();renderer.render(scene,camera);} animate(); $('loading').style.display='none';
-function placeOnBracelet(n){return Array.from({length:n},(_,i)=>{const a=i/n*Math.PI*2-Math.PI/2;return {id:`basic-${i%palette.length}`,family:'Basic Pearl',finish:'pearl',type:'pearl',color:palette[i%palette.length],x:Math.cos(a)*braceletRadius,y:Math.sin(a)*braceletRadius,z:0};});}
+function placeOnBracelet(n){const scale=scaleForCount(n);return Array.from({length:n},(_,i)=>{const a=i/n*Math.PI*2-Math.PI/2;return {id:`basic-${i%palette.length}`,family:'Basic Pearl',finish:'pearl',type:'pearl',color:palette[i%palette.length],scale,x:Math.cos(a)*braceletRadius,y:Math.sin(a)*braceletRadius,z:0};});}
 drawCord(); beads=placeOnBracelet(24); renderBeads();
 // Premium catalog: every swatch is a textured material preset, not just a flat color.
 function renderLibrary(){
@@ -134,9 +138,29 @@ function restore(json){beads=JSON.parse(json);selectedIndex=-1;renderBeads();}
 function screenRay(e){const r=renderer.domElement.getBoundingClientRect();pointer.set((e.clientX-r.left)/r.width*2-1,-((e.clientY-r.top)/r.height)*2+1);raycaster.setFromCamera(pointer,camera);}
 function pointOnWorkPlane(e){screenRay(e);const p=new THREE.Vector3();return raycaster.ray.intersectPlane(dragPlane,p)?p:null;}
 // Keep every newly placed or moved bead exactly on the bracelet's circular string path.
-function snapToBracelet(p){
- const a=Math.atan2(p.y,p.x);
- return {x:Math.cos(a)*braceletRadius,y:Math.sin(a)*braceletRadius,z:0};
+function angleDistance(a,b){return Math.abs(Math.atan2(Math.sin(a-b),Math.cos(a-b)));}
+function snapToBracelet(p,excludeIndex=-1,targetCount=beads.length+1){
+ const wanted=Math.atan2(p.y,p.x),scale=scaleForCount(targetCount);
+ const minGap=2*Math.asin(Math.min(.99,(.66*scale+.025)/(2*braceletRadius)));
+ let best=null,bestDistance=Infinity;
+ // Search around the requested touch angle and choose the closest collision-free point.
+ for(let step=0;step<720;step++){
+  const offsets=step===0?[0]:[step*Math.PI/360,-step*Math.PI/360];
+  for(const a0 of offsets){
+   const a=wanted+a0;
+   let clear=true;
+   for(let i=0;i<beads.length;i++){
+    if(i===excludeIndex)continue;
+    const other=beads[i],otherAngle=Math.atan2(other.y,other.x);
+    const otherGap=2*Math.asin(Math.min(.99,(.66*(other.scale??scale)+.025)/(2*braceletRadius)));
+    if(angleDistance(a,otherAngle)<(minGap+otherGap)/2){clear=false;break;}
+   }
+   if(clear){best=a;bestDistance=Math.abs(a0);break;}
+  }
+  if(best!==null)break;
+ }
+ const a=best??wanted;
+ return {x:Math.cos(a)*braceletRadius,y:Math.sin(a)*braceletRadius,z:0,scale};
 }
 function orientBeadObject(obj,b){
  if(b.type==='round'||b.type==='pearl')obj.rotation.z=Math.atan2(b.y,b.x)+Math.PI/2;
@@ -150,7 +174,7 @@ window.addEventListener('pointermove',e=>{if(dragTemplate)dragMoved=true;});
 window.addEventListener('pointerup',e=>{
  if(!dragTemplate)return;
  const stageRect=$('stage').getBoundingClientRect(),inside=e.clientX>=stageRect.left&&e.clientX<=stageRect.right&&e.clientY>=stageRect.top&&e.clientY<=stageRect.bottom;
- if(inside){const p=pointOnWorkPlane(e);if(p){snapshot();const preset=window.dragBeadPreset,spot=snapToBracelet(p);beads.push({...preset,type:preset?.type||dragTemplate,color:preset?.color||selectedColor,...spot});selectedIndex=beads.length-1;renderBeads();}}
+ if(inside){const p=pointOnWorkPlane(e);if(p){snapshot();const preset=window.dragBeadPreset,spot=snapToBracelet(p,-1,beads.length+1);beads.push({...preset,type:preset?.type||dragTemplate,color:preset?.color||selectedColor,...spot});selectedIndex=beads.length-1;renderBeads();}}
  document.querySelectorAll('.bead-card.dragging').forEach(x=>x.classList.remove('dragging'));window.dragBeadPreset=null;dragTemplate=null;controls.enabled=true;
 });
 
@@ -167,9 +191,9 @@ renderer.domElement.addEventListener('pointermove',e=>{
  if(!dragState)return;
  const p=pointOnWorkPlane(e); if(!p)return;
  const b=beads[dragState.index]; if(!b)return;
- const spot=snapToBracelet(p);b.x=spot.x;b.y=spot.y;b.z=0;
+ const spot=snapToBracelet(p,dragState.index,beads.length);b.x=spot.x;b.y=spot.y;b.z=0;b.scale=spot.scale;
  const beadObject=group.children.find(o=>o.userData.index===dragState.index);
- if(beadObject){beadObject.position.set(b.x,b.y,0);orientBeadObject(beadObject,b);}
+ if(beadObject){beadObject.position.set(b.x,b.y,0);beadObject.scale.setScalar(b.scale??1);orientBeadObject(beadObject,b);}
  const trash=$('trashDrop');if(trash){const r=trash.getBoundingClientRect();trash.classList.toggle('ready',e.clientX>=r.left&&e.clientX<=r.right&&e.clientY>=r.top&&e.clientY<=r.bottom);}
 });
 function finishBeadDrag(e){
