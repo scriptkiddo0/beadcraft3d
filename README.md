@@ -1,12 +1,27 @@
-# Haylo BeadCraft 3D — Smooth Drag & Drop 3D
+# Haylo BeadCraft 3D
 
-- 120 preset manik premium dalam 12 keluarga material/tekstur prosedural.
-- Seret kartu katalog ke area gelang untuk menambahkan manik.
-- Seret manik di kanvas 3D untuk memindahkannya; jatuhkan ke area hapus.
-- Senar nilon transparan terlihat sebagai loop kontinu di balik manik.
-- Preview 3D Three.js dengan kontrol orbit, zoom, dan ekspor PNG.
-- Penyimpanan desain lokal, undo/redo, ukuran gelang dan impor gambar warna.
-- Android APK build via GitHub Actions.
+Aplikasi desain gelang manik dengan tampilan atas yang tetap, mengikuti alur desain pada video referensi.
 
-Upload seluruh isi ZIP ke root repository. Buka Actions → Build Android APK.
-Three.js menggunakan CDN; koneksi internet dibutuhkan saat menjalankan aplikasi.
+## Fitur saat ini
+- 120 preset manik dalam 12 keluarga warna dan material.
+- Katalog dapat dicari dan difilter.
+- Menambahkan manik dari katalog dan bentuk dasar.
+- Memindahkan manik mengikuti jalur lingkaran gelang.
+- Senar nilon terlihat sebagai jalur gelang.
+- Kontrol tampilan hanya zoom in, zoom out, dan reset.
+- Ekspor PNG, simpan/muat desain lokal, undo/redo.
+- Pengaturan ukuran dan jumlah manik serta impor gambar untuk mengambil palet warna.
+- Three.js dibundel melalui Vite agar aplikasi tidak bergantung pada CDN saat dijalankan.
+
+## Menyiapkan proyek Android
+Jalankan dari root repository:
+
+```bash
+npm install
+npm run build
+npx cap sync android
+```
+
+Buka folder Android di Android Studio, lalu buat APK melalui menu **Build > Build Bundle(s) / APK(s) > Build APK(s)**.
+
+Folder web hasil build adalah `dist` dan sudah dipakai sebagai `webDir` Capacitor.
