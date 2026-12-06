@@ -49,8 +49,8 @@ const pointer = new THREE.Vector2();
 function snapshot(){ undoStack.push(JSON.stringify(beads)); if(undoStack.length>40) undoStack.shift(); redoStack=[]; }
 const textureCache=new Map();
 function makeTexture(bead){
- const key=bead.id;if(textureCache.has(key))return textureCache.get(key);
- const c=document.createElement('canvas');c.width=256;c.height=256;const x=c.getContext('2d');x.fillStyle=bead.color;x.fillRect(0,0,256,256);
+ const key=`${bead.id??'basic'}-${bead.color||'#f4a9c8'}-${bead.finish||'basic'}`;if(textureCache.has(key))return textureCache.get(key);
+ const c=document.createElement('canvas');c.width=256;c.height=256;const x=c.getContext('2d');x.fillStyle=bead.color||'#f4a9c8';x.fillRect(0,0,256,256);
  const rand=(n)=>{let v=Math.sin((n+1)*127.1+bead.id*311.7)*43758.5453;return v-Math.floor(v)};
  if(bead.finish==='glass'||bead.finish==='resin'||bead.finish==='stone'){
   for(let i=0;i<34;i++){x.beginPath();let yy=rand(i)*256;x.moveTo(0,yy);x.bezierCurveTo(70,yy-35+rand(i+3)*70,170,yy+35-rand(i+5)*70,256,yy-15+rand(i+7)*30);x.strokeStyle=bead.finish==='stone'?'rgba(255,255,255,.23)':'rgba(255,255,255,.28)';x.lineWidth=2+rand(i+8)*8;x.stroke();}
@@ -91,8 +91,8 @@ function renderBeads(){
 function resize(){const w=$('stage').clientWidth,h=$('stage').clientHeight;camera.aspect=w/h;camera.updateProjectionMatrix();renderer.setSize(w,h,false);}
 new ResizeObserver(resize).observe($('stage')); resize();
 function animate(){requestAnimationFrame(animate);controls.update();renderer.render(scene,camera);} animate(); $('loading').style.display='none';
-function placeOnBracelet(n){return Array.from({length:n},(_,i)=>{const a=i/n*Math.PI*2-Math.PI/2;return {type:'round',color:palette[i%palette.length],x:Math.cos(a)*braceletRadius,y:Math.sin(a)*braceletRadius,z:0};});}
-beads=placeOnBracelet(24); renderBeads();
+function placeOnBracelet(n){return Array.from({length:n},(_,i)=>{const a=i/n*Math.PI*2-Math.PI/2;return {id:`basic-${i%palette.length}`,family:'Basic Pearl',finish:'pearl',type:'pearl',color:palette[i%palette.length],x:Math.cos(a)*braceletRadius,y:Math.sin(a)*braceletRadius,z:0};});}
+drawCord(); beads=placeOnBracelet(24); renderBeads();
 // Premium catalog: every swatch is a textured material preset, not just a flat color.
 function renderLibrary(){
  const host=$('beadLibrary'); if(!host)return;
