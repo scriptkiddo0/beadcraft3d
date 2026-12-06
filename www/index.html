@@ -1,109 +1,37 @@
 <!doctype html>
 <html lang="id">
 <head>
-  <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
-  <meta name="theme-color" content="#f7f4f8">
-  <title>BeadCraft 3D Studio</title>
-  <link rel="stylesheet" href="style.css">
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<meta name="theme-color" content="#fff7fb"><title>BeadCraft 4.0</title>
+<link rel="stylesheet" href="style.css">
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"}}</script>
 </head>
 <body>
-  <header class="topbar">
-    <div class="brand-mark">B</div>
-    <div class="brand"><strong>BeadCraft</strong><span>3D STUDIO</span></div>
-    <button class="icon-btn" id="helpBtn" aria-label="Bantuan">?</button>
-  </header>
-
-  <main class="app-shell">
-    <section class="intro">
-      <div><p class="eyebrow">BRACELET DESIGNER</p><h1>Rancang gelang impianmu.</h1><p class="sub">Susun manik, atur ukuran, lalu simpan hasil karyamu.</p></div>
-      <span class="version">STUDIO 2.0</span>
-    </section>
-
-    <section class="workspace">
-      <div class="preview-card">
-        <div class="preview-head">
-          <div><span class="eyebrow">LIVE PREVIEW</span><h2>Desain gelang</h2></div>
-          <span class="live-dot">● LIVE</span>
-        </div>
-        <div class="canvas-wrap">
-          <canvas id="bracelet" aria-label="Kanvas desain gelang"></canvas>
-          <div class="canvas-hint" id="canvasHint">Geser untuk memutar · Ketuk gelang untuk memilih atau menambah manik</div>
-          <div class="zoom-control">
-            <button id="zoomOut" aria-label="Perkecil">−</button><span id="zoomValue">100%</span><button id="zoomIn" aria-label="Perbesar">+</button>
-          </div>
-          <button class="reset-view" id="resetView">Reset tampilan</button>
-        </div>
-        <div class="preview-actions">
-          <button class="soft-btn" id="undoBtn">↶ Undo</button>
-          <button class="soft-btn" id="redoBtn">↷ Redo</button>
-          <button class="soft-btn danger-soft" id="clearBtn">Hapus semua</button>
-          <button class="primary-btn" id="exportBtn">Ekspor PNG ↗</button>
-        </div>
-      </div>
-
-      <aside class="side-panel">
-        <div class="panel-title"><div><span class="eyebrow">YOUR BRACELET</span><h2>Detail desain</h2></div><span class="saved-indicator" id="savedState">Belum disimpan</span></div>
-        <div class="metric-grid">
-          <div class="metric"><span>Jumlah manik</span><strong id="beadCount">18</strong></div>
-          <div class="metric"><span>Estimasi panjang</span><strong id="braceletLength">18.0 cm</strong></div>
-          <div class="metric"><span>Estimasi bahan</span><strong id="materialCost">Rp 0</strong></div>
-        </div>
-        <div class="control-block">
-          <div class="label-row"><label for="wristSize">Lingkar pergelangan</label><strong><span id="wristValue">16.0</span> cm</strong></div>
-          <input id="wristSize" type="range" min="12" max="22" step="0.1" value="16">
-          <div class="range-ends"><span>12 cm</span><span>22 cm</span></div>
-          <p class="fit-note" id="fitNote">Ukuran gelang akan dihitung otomatis.</p>
-        </div>
-        <div class="control-block">
-          <div class="label-row"><label for="beadScale">Ukuran manik</label><strong><span id="beadScaleValue">8</span> mm</strong></div>
-          <input id="beadScale" type="range" min="4" max="14" step="1" value="8">
-        </div>
-        <div class="control-block">
-          <div class="label-row"><label for="rotation">Putar gelang</label><strong><span id="rotationValue">0</span>°</strong></div>
-          <input id="rotation" type="range" min="-180" max="180" step="1" value="0">
-        </div>
-        <div class="panel-actions">
-          <button class="outline-btn" id="saveBtn">Simpan desain</button>
-          <button class="outline-btn" id="loadBtn">Muat desain</button>
-        </div>
-      </aside>
-    </section>
-
-    <section class="library">
-      <div class="library-head">
-        <div><span class="eyebrow">BEAD LIBRARY</span><h2>Pilih material</h2><p>Ketuk material untuk memilih, lalu ketuk gelang untuk menambahkannya.</p></div>
-        <div class="search-box"><span>⌕</span><input id="searchInput" placeholder="Cari manik..." autocomplete="off"></div>
-      </div>
-      <div class="filter-row" id="filters">
-        <button class="filter active" data-filter="all">Semua</button>
-        <button class="filter" data-filter="pearl">Pearl</button>
-        <button class="filter" data-filter="gem">Gemstone</button>
-        <button class="filter" data-filter="glass">Glass</button>
-        <button class="filter" data-filter="spacer">Spacer</button>
-        <button class="filter" data-filter="charm">Charm</button>
-      </div>
-      <div class="selected-material" id="selectedMaterial"><span class="selected-dot"></span><span>Dipilih: <b>Pink Pearl</b></span><small>Ketuk gelang untuk menambahkan</small></div>
-      <div class="catalog-grid" id="catalog"></div>
-    </section>
-    <footer><span>BeadCraft 3D Studio</span><span>Desain gelang, sekreatif kamu ✦</span></footer>
-  </main>
-
-  <div class="toast" id="toast" role="status"></div>
-  <div class="modal-backdrop" id="helpModal" hidden>
-    <div class="modal">
-      <button class="modal-close" id="closeHelp">×</button>
-      <span class="eyebrow">QUICK GUIDE</span><h2>Cara menggunakan studio</h2>
-      <ol>
-        <li>Pilih material dari katalog.</li>
-        <li>Ketuk area gelang untuk menambahkan manik pada posisi tersebut.</li>
-        <li>Ketuk manik pada gelang untuk memilihnya, lalu tekan tombol hapus manik yang muncul.</li>
-        <li>Geser kanvas untuk memutar gelang. Gunakan slider untuk mengatur ukuran dan rotasi.</li>
-        <li>Simpan desain di perangkat atau ekspor sebagai PNG.</li>
-      </ol>
-      <button class="primary-btn full" id="gotIt">Mengerti</button>
-    </div>
-  </div>
-  <script src="app.js"></script>
-</body>
-</html>
+<header><div><div class="eyebrow">BEAD DESIGN STUDIO</div><h1>BeadCraft <span>4.0</span></h1></div><button id="saveBtn" class="primary">Simpan</button></header>
+<main>
+<section class="viewer card"><div class="viewer-top"><b>Pratinjau 3D</b><span class="live">● LIVE 3D</span></div><div id="stage"><div id="loading">Memuat studio 3D…</div></div><div class="hint">Geser untuk memutar · Cubit untuk zoom</div><div class="view-actions"><button id="resetView">Reset tampilan</button><button id="pngBtn">Ekspor PNG</button></div></section>
+<section class="card controls">
+<div class="tabs"><button class="tab active" data-tab="beads">Manik</button><button class="tab" data-tab="design">Desain</button><button class="tab" data-tab="tools">Alat</button></div>
+<div id="beads" class="panel active">
+<h2>Tambah manik</h2><div class="types" id="types"></div>
+<h2>Warna</h2><div class="swatches" id="swatches"></div><div class="custom-row"><input type="color" id="customColor" value="#f4a9c8"><button id="applyColor">Pakai warna</button></div>
+<div class="row"><button id="addBtn" class="primary">＋ Tambah manik</button><button id="removeBtn">Hapus terpilih</button></div>
+<h2>Charm / aksesori</h2><div class="row"><button data-charm="star">☆ Bintang</button><button data-charm="heart">♡ Hati</button><button data-charm="flower">✿ Bunga</button></div>
+</div>
+<div id="design" class="panel">
+<h2>Ukuran gelang</h2><label>Lingkar gelang <b id="sizeLabel">17 cm</b></label><input id="size" type="range" min="14" max="23" value="17">
+<label>Jumlah manik <b id="countLabel">24</b></label><input id="count" type="range" min="8" max="64" value="24">
+<button id="arrangeBtn" class="primary wide">Susun otomatis</button>
+<h2>Impor gambar jadi pola</h2><p class="muted">Pilih gambar; warna dominan akan diterapkan berurutan ke manik gelang.</p><input type="file" id="imageInput" accept="image/*">
+<h2>Harga</h2><label>Harga per manik (Rp)</label><input id="price" type="number" min="0" value="500"><div class="total">Estimasi total <strong id="totalPrice">Rp 12.000</strong></div>
+</div>
+<div id="tools" class="panel">
+<h2>Riwayat</h2><div class="row"><button id="undoBtn">↶ Undo</button><button id="redoBtn">↷ Redo</button></div>
+<h2>Desain tersimpan</h2><button id="loadBtn" class="wide">Muat desain terakhir</button>
+<p class="muted">Desain tersimpan di penyimpanan perangkat ini.</p>
+</div>
+</section>
+</main>
+<footer>BeadCraft 4.0 · 3D Bracelet Creator</footer>
+<script type="module" src="app.js"></script>
+</body></html>
