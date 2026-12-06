@@ -21,3 +21,6 @@
 /* Reliable touch drag from bead tray on mobile */
 .bead-card{touch-action:none;-webkit-user-select:none;user-select:none;-webkit-user-drag:none}
 .bead-card:focus-visible,.type:focus-visible{outline:2px solid #d982aa;outline-offset:2px}
+
+/* File import controls */
+#beadTextureInput{display:block;width:100%;margin-top:7px;font-size:11px;color:#8d7182}
