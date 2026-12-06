@@ -1,94 +1,64 @@
-const canvas=document.getElementById('bracelet'),ctx=canvas.getContext('2d');
-const materials=[
-{id:'pink',name:'Pink Pearl',group:'pearl',color:'#e6a8bb',price:1800,size:8,kind:'sphere'},
-{id:'white',name:'Ivory Pearl',group:'pearl',color:'#f1e9df',price:1800,size:8,kind:'sphere'},
-{id:'blackpearl',name:'Black Pearl',group:'pearl',color:'#55505d',price:2200,size:8,kind:'sphere'},
-{id:'rose',name:'Rose Quartz',group:'gem',color:'#d995a7',price:2500,size:8,kind:'gem'},
-{id:'amethyst',name:'Amethyst',group:'gem',color:'#9d82bc',price:2800,size:8,kind:'gem'},
-{id:'aqua',name:'Aquamarine',group:'gem',color:'#83c4ce',price:2600,size:8,kind:'gem'},
-{id:'jade',name:'Jade Green',group:'gem',color:'#83aa91',price:2400,size:8,kind:'gem'},
-{id:'clear',name:'Clear Crystal',group:'glass',color:'#dce8ed',price:1400,size:8,kind:'crystal'},
-{id:'amber',name:'Honey Glass',group:'glass',color:'#d9a45f',price:1300,size:8,kind:'glass'},
-{id:'blueglass',name:'Ocean Glass',group:'glass',color:'#6f9fbd',price:1300,size:8,kind:'glass'},
-{id:'gold',name:'Gold Spacer',group:'spacer',color:'#c8a45d',price:900,size:4,kind:'metal'},
-{id:'silver',name:'Silver Spacer',group:'spacer',color:'#b9bec8',price:900,size:4,kind:'metal'},
-{id:'heart',name:'Heart Charm',group:'charm',color:'#d8a4b6',price:6500,size:11,kind:'heart'},
-{id:'star',name:'Star Charm',group:'charm',color:'#d4b66f',price:5500,size:10,kind:'star'},
-{id:'flower',name:'Flower Charm',group:'charm',color:'#c69ab8',price:6000,size:10,kind:'flower'}
-];
-let beads=[],selected='pink',selectedBead=-1,zoom=1,rotation=0,wrist=16,beadScale=8,history=[],future=[],dragging=false,lastX=0,changed=false;
+import * as THREE from 'three';
+import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+
 const $=id=>document.getElementById(id);
-function material(id){return materials.find(m=>m.id===id)||materials[0]}
-function snapshot(){history.push(JSON.stringify({beads,rotation,wrist,beadScale}));if(history.length>40)history.shift();future=[];updateUndo()}
-function restore(s){const d=JSON.parse(s);beads=d.beads;rotation=d.rotation;wrist=d.wrist;beadScale=d.beadScale;$('rotation').value=rotation;$('rotationValue').textContent=rotation;$('wristSize').value=wrist;$('wristValue').textContent=Number(wrist).toFixed(1);$('beadScale').value=beadScale;$('beadScaleValue').textContent=beadScale;selectedBead=-1;draw();updateUndo()}
-function updateUndo(){$('undoBtn').disabled=!history.length;$('redoBtn').disabled=!future.length;$('undoBtn').style.opacity=history.length?1:.45;$('redoBtn').style.opacity=future.length?1:.45}
-function markChanged(){changed=true;$('savedState').textContent='Ada perubahan';}
-function toast(msg){const t=$('toast');t.textContent=msg;t.classList.add('show');clearTimeout(toast.timer);toast.timer=setTimeout(()=>t.classList.remove('show'),1900)}
-function fitCanvas(){const rect=canvas.getBoundingClientRect(),dpr=Math.min(devicePixelRatio||1,2);canvas.width=Math.round(rect.width*dpr);canvas.height=Math.round(rect.height*dpr);ctx.setTransform(dpr,0,0,dpr,0,0);draw()}
-function hexShade(hex,amount){let n=parseInt(hex.slice(1),16),r=Math.max(0,Math.min(255,(n>>16&255)+amount)),g=Math.max(0,Math.min(255,(n>>8&255)+amount)),b=Math.max(0,Math.min(255,(n&255)+amount));return `rgb(${r},${g},${b})`}
-function pathStar(c,x,y,r,points=5){c.beginPath();for(let i=0;i<points*2;i++){let a=-Math.PI/2+i*Math.PI/points,rr=i%2?r*.45:r;if(!i)c.moveTo(x+Math.cos(a)*rr,y+Math.sin(a)*rr);else c.lineTo(x+Math.cos(a)*rr,y+Math.sin(a)*rr)}c.closePath()}
-function drawBead(x,y,r,m,depth,selectedNow){
- const light=ctx.createRadialGradient(x-r*.34,y-r*.4,r*.04,x,y,r*1.2);light.addColorStop(0,'#ffffff');light.addColorStop(.18,hexShade(m.color,32));light.addColorStop(.68,m.color);light.addColorStop(1,hexShade(m.color,-65));
- ctx.save();ctx.shadowColor='rgba(54,38,55,.22)';ctx.shadowBlur=7;ctx.shadowOffsetY=3;ctx.fillStyle=light;
- if(m.kind==='heart'){ctx.beginPath();ctx.moveTo(x,y+r*.8);ctx.bezierCurveTo(x-r*1.45,y-r*.1,x-r*.8,y-r*1.3,x,y-r*.48);ctx.bezierCurveTo(x+r*.8,y-r*1.3,x+r*1.45,y-r*.1,x,y+r*.8);ctx.fill()}
- else if(m.kind==='star'){pathStar(ctx,x,y,r*1.1);ctx.fill()}
- else if(m.kind==='flower'){for(let i=0;i<5;i++){let a=i*Math.PI*2/5;ctx.beginPath();ctx.ellipse(x+Math.cos(a)*r*.4,y+Math.sin(a)*r*.4,r*.43,r*.6,a,0,Math.PI*2);ctx.fill()}ctx.beginPath();ctx.arc(x,y,r*.3,0,Math.PI*2);ctx.fill()}
- else {ctx.beginPath();ctx.arc(x,y,r,0,Math.PI*2);ctx.fill()}
- ctx.shadowBlur=0;ctx.shadowOffsetY=0;
- if(m.kind==='metal'){ctx.strokeStyle='#fff9';ctx.lineWidth=Math.max(1,r*.17);ctx.beginPath();ctx.arc(x,y,r*.65,0,Math.PI*2);ctx.stroke()}
- if(m.kind==='gem'||m.kind==='crystal'){ctx.strokeStyle='#ffffff9c';ctx.lineWidth=1;ctx.beginPath();ctx.moveTo(x-r*.55,y-r*.15);ctx.lineTo(x,y-r*.7);ctx.lineTo(x+r*.55,y-r*.15);ctx.lineTo(x,y+r*.55);ctx.closePath();ctx.stroke()}
- if(selectedNow){ctx.strokeStyle='#76546f';ctx.lineWidth=2;ctx.beginPath();ctx.arc(x,y,r+4,0,Math.PI*2);ctx.stroke()}
- ctx.restore();
+const palette=['#f4a9c8','#f7c9d9','#f6d98c','#b8dfd0','#b9d7f2','#cdb9e9','#ffffff','#e8a58c','#a9c6ad','#d9c0a7','#f2a4a4','#a9dfe1'];
+const types=[['round','●','Bulat'],['pearl','◉','Mutiara'],['cube','▣','Kubus'],['heart','♥','Hati'],['star','★','Bintang'],['flower','✿','Bunga'],['spacer','⊙','Spacer'],['crystal','◇','Kristal']];
+let selectedType='round',selectedColor=palette[0],selectedIndex=-1,beads=[],undoStack=[],redoStack=[];
+const scene=new THREE.Scene();scene.background=new THREE.Color('#fbf1f6');
+const camera=new THREE.PerspectiveCamera(42,1,.1,100);camera.position.set(0,5.7,9.2);
+const renderer=new THREE.WebGLRenderer({antialias:true,preserveDrawingBuffer:true});renderer.setPixelRatio(Math.min(devicePixelRatio,2));renderer.outputColorSpace=THREE.SRGBColorSpace;renderer.shadowMap.enabled=true;$('stage').appendChild(renderer.domElement);
+const controls=new OrbitControls(camera,renderer.domElement);controls.enableDamping=true;controls.minDistance=5;controls.maxDistance=16;controls.target.set(0,0,0);
+scene.add(new THREE.HemisphereLight(0xffffff,0xd9b6c8,2));
+const key=new THREE.DirectionalLight(0xffffff,2.2);key.position.set(4,7,5);key.castShadow=true;scene.add(key);
+const fill=new THREE.PointLight(0xffffff,70);fill.position.set(-5,2,-4);scene.add(fill);
+const group=new THREE.Group();scene.add(group);
+let braceletRadius=2.55;
+function snapshot(){undoStack.push(JSON.stringify(beads));if(undoStack.length>40)undoStack.shift();redoStack=[]}
+function material(color){return new THREE.MeshPhysicalMaterial({color,roughness:.22,metalness:.04,clearcoat:.8,clearcoatRoughness:.12})}
+function shapeGeometry(type){
+ if(type==='cube')return new THREE.BoxGeometry(.48,.48,.48,1,1,1);
+ if(type==='spacer')return new THREE.TorusGeometry(.22,.12,12,24);
+ if(type==='crystal')return new THREE.OctahedronGeometry(.32,0);
+ if(type==='heart'||type==='star'||type==='flower'){
+  const s=new THREE.Shape();
+  if(type==='heart'){s.moveTo(0,-.22);s.bezierCurveTo(-.65,.18,-.48,.65,0,.35);s.bezierCurveTo(.48,.65,.65,.18,0,-.22)}
+  else if(type==='star'){for(let i=0;i<10;i++){let a=Math.PI/2+i*Math.PI/5,r=i%2?.16:.36,x=Math.cos(a)*r,y=Math.sin(a)*r;i?s.lineTo(x,y):s.moveTo(x,y)}s.closePath()}
+  else {for(let i=0;i<20;i++){let a=i*Math.PI/10,r=i%2?.19:.34,x=Math.cos(a)*r,y=Math.sin(a)*r;i?s.lineTo(x,y):s.moveTo(x,y)}s.closePath()}
+  return new THREE.ExtrudeGeometry(s,{depth:.12,bevelEnabled:true,bevelSegments:2,steps:1,bevelSize:.035,bevelThickness:.035});
+ }
+ return new THREE.SphereGeometry(type==='pearl'?.34:.31,32,24);
 }
-function positions(){const w=canvas.clientWidth,h=canvas.clientHeight,cx=w/2,cy=h*.49,base=Math.min(w,h)*.34*zoom,rx=base,ry=base*.68,rot=rotation*Math.PI/180;return beads.map((b,i)=>{let a=-Math.PI/2+i*Math.PI*2/Math.max(beads.length,1)+rot;let x=cx+Math.cos(a)*rx,y=cy+Math.sin(a)*ry;return{x,y,depth:Math.sin(a),m:material(b.id),index:i,a}})}
-function draw(){
- const w=canvas.clientWidth,h=canvas.clientHeight;if(!w||!h)return;ctx.clearRect(0,0,w,h);
- const cx=w/2,cy=h*.49,base=Math.min(w,h)*.34*zoom,rx=base,ry=base*.68,rot=rotation*Math.PI/180;
- // soft floating shadow and thread
- ctx.save();ctx.fillStyle='#8e788e12';ctx.beginPath();ctx.ellipse(cx,cy+ry*.48,rx*.9,ry*.43,0,0,Math.PI*2);ctx.fill();
- ctx.strokeStyle='#d6cbd8';ctx.lineWidth=2.2;ctx.beginPath();ctx.ellipse(cx,cy,rx,ry,0,0,Math.PI*2);ctx.stroke();ctx.restore();
- const ps=positions().sort((a,b)=>a.depth-b.depth);
- ps.forEach(p=>{let r=Math.max(5,Math.min(23,(p.m.size||beadScale)*.82*(.83+p.depth*.13)));drawBead(p.x,p.y,r,p.m,p.depth,p.index===selectedBead)});
- if(!beads.length){ctx.fillStyle='#a79ba9';ctx.textAlign='center';ctx.font='12px system-ui';ctx.fillText('Pilih manik, lalu ketuk lingkaran gelang',cx,cy+4)}
- updateMetrics();
+function makeMesh(b,i){
+ const g=new THREE.Group(),geo=shapeGeometry(b.type),m=new THREE.Mesh(geo,material(b.color));m.castShadow=true;m.receiveShadow=true;g.add(m);
+ if(b.type==='pearl'){const glint=new THREE.Mesh(new THREE.SphereGeometry(.055,12,12),new THREE.MeshBasicMaterial({color:'#ffffff'}));glint.position.set(-.12,.16,.25);g.add(glint)}
+ const angle=(i/Math.max(beads.length,1))*Math.PI*2-Math.PI/2;
+ g.position.set(Math.cos(angle)*braceletRadius,Math.sin(angle)*braceletRadius,0);
+ g.lookAt(0,0,0);g.rotateX(Math.PI/2);g.userData.index=i;return g;
 }
-function updateMetrics(){
- const circumference=beads.reduce((s,b)=>s+(material(b.id).size||beadScale),0)/10;
- const estimated=Math.max(circumference,0),gap=estimated-wrist;
- $('beadCount').textContent=beads.length;$('braceletLength').textContent=estimated.toFixed(1)+' cm';
- $('materialCost').textContent='Rp '+beads.reduce((s,b)=>s+material(b.id).price,0).toLocaleString('id-ID');
- $('fitNote').textContent=!beads.length?'Tambahkan manik untuk menghitung ukuran.':gap<-.8?'Gelang lebih kecil dari pergelangan. Tambahkan manik.':gap>2?'Gelang cukup longgar.': 'Perkiraan selisih ukuran: '+(gap>=0?'+':'')+gap.toFixed(1)+' cm.';
-}
-function renderCatalog(){
- const filter=document.querySelector('.filter.active').dataset.filter,q=$('searchInput').value.trim().toLowerCase();
- const list=materials.filter(m=>(filter==='all'||m.group===filter)&&m.name.toLowerCase().includes(q));
- $('catalog').innerHTML=list.map(m=>`<button class="material-card ${selected===m.id?'selected':''}" data-id="${m.id}"><span class="swatch" style="background:${m.color}"></span><strong>${m.name}</strong><small>${m.size} mm · <span class="price">Rp ${m.price.toLocaleString('id-ID')}</span></small></button>`).join('');
- document.querySelectorAll('.material-card').forEach(el=>el.addEventListener('click',()=>{selected=el.dataset.id;renderCatalog();const m=material(selected);$('selectedMaterial').innerHTML=`<span class="selected-dot" style="background:${m.color}"></span><span>Dipilih: <b>${m.name}</b></span><small>Ketuk gelang untuk menambahkan</small>`;toast(m.name+' dipilih')}));
-}
-function addAt(x,y){const w=canvas.clientWidth,h=canvas.clientHeight,cx=w/2,cy=h*.49,base=Math.min(w,h)*.34*zoom,rx=base,ry=base*.68;let dx=(x-cx)/rx,dy=(y-cy)/ry,dist=Math.abs(Math.sqrt(dx*dx+dy*dy)-1);if(dist>.34)return false;let a=Math.atan2(dy,dx)-rotation*Math.PI/180+Math.PI/2;if(a<0)a+=Math.PI*2;let idx=Math.round(a/(Math.PI*2)*Math.max(beads.length,1));snapshot();beads.splice(Math.min(idx,beads.length),0,{id:selected});selectedBead=Math.min(idx,beads.length-1);markChanged();draw();toast(material(selected).name+' ditambahkan');return true}
-function nearest(x,y){const ps=positions();let best=-1,d=1e9;ps.forEach(p=>{let dd=Math.hypot(p.x-x,p.y-y);if(dd<d){d=dd;best=p.index}});return d<Math.min(34,canvas.clientWidth*.09)?best:-1}
-function point(e){const r=canvas.getBoundingClientRect();return{x:e.clientX-r.left,y:e.clientY-r.top}}
-canvas.addEventListener('pointerdown',e=>{dragging=true;lastX=e.clientX;canvas.setPointerCapture(e.pointerId)});
-canvas.addEventListener('pointermove',e=>{if(!dragging)return;let dx=e.clientX-lastX;if(Math.abs(dx)>1){rotation=Math.max(-180,Math.min(180,rotation+dx*.65));$('rotation').value=rotation;$('rotationValue').textContent=Math.round(rotation);lastX=e.clientX;draw()}});
-canvas.addEventListener('pointerup',e=>{if(!dragging)return;dragging=false;let p=point(e);if(Math.abs(e.clientX-lastX)<4){let i=nearest(p.x,p.y);if(i>=0){selectedBead=i;draw();showDeleteHint()}else addAt(p.x,p.y)}});
-function showDeleteHint(){if(selectedBead<0)return;toast('Manik dipilih · tekan Hapus manik di bawah');$('canvasHint').textContent='Manik dipilih · gunakan tombol Hapus manik';}
-function removeSelected(){if(selectedBead<0){toast('Pilih manik pada gelang dahulu');return}snapshot();beads.splice(selectedBead,1);selectedBead=-1;markChanged();$('canvasHint').textContent='Geser untuk memutar · Ketuk gelang untuk memilih atau menambah manik';draw();toast('Manik dihapus')}
-function setRange(){wrist=+$('wristSize').value;$('wristValue').textContent=wrist.toFixed(1);markChanged();draw()}
-$('wristSize').addEventListener('input',setRange);
-$('beadScale').addEventListener('input',e=>{beadScale=+e.target.value;$('beadScaleValue').textContent=beadScale;markChanged();draw()});
-$('rotation').addEventListener('input',e=>{rotation=+e.target.value;$('rotationValue').textContent=rotation;draw()});
-$('zoomIn').onclick=()=>{zoom=Math.min(1.45,zoom+.1);$('zoomValue').textContent=Math.round(zoom*100)+'%';draw()};
-$('zoomOut').onclick=()=>{zoom=Math.max(.65,zoom-.1);$('zoomValue').textContent=Math.round(zoom*100)+'%';draw()};
-$('resetView').onclick=()=>{zoom=1;rotation=0;$('zoomValue').textContent='100%';$('rotation').value=0;$('rotationValue').textContent='0';draw()};
-$('undoBtn').onclick=()=>{if(!history.length)return;future.push(JSON.stringify({beads,rotation,wrist,beadScale}));restore(history.pop());markChanged()};
-$('redoBtn').onclick=()=>{if(!future.length)return;history.push(JSON.stringify({beads,rotation,wrist,beadScale}));restore(future.pop());markChanged()};
-$('clearBtn').onclick=()=>{if(!beads.length)return;snapshot();beads=[];selectedBead=-1;markChanged();draw();toast('Desain dikosongkan')};
-$('filters').addEventListener('click',e=>{let b=e.target.closest('.filter');if(!b)return;document.querySelector('.filter.active').classList.remove('active');b.classList.add('active');renderCatalog()});
-$('searchInput').addEventListener('input',renderCatalog);
-$('saveBtn').onclick=()=>{localStorage.setItem('beadcraft-design-v2',JSON.stringify({beads,rotation,wrist,beadScale}));$('savedState').textContent='Tersimpan di perangkat';changed=false;toast('Desain tersimpan di perangkat')};
-$('loadBtn').onclick=()=>{let s=localStorage.getItem('beadcraft-design-v2');if(!s){toast('Belum ada desain tersimpan');return}snapshot();restore(s);toast('Desain dimuat')};
-$('exportBtn').onclick=()=>{const a=document.createElement('a');a.download='BeadCraft3D-Design.png';a.href=canvas.toDataURL('image/png');a.click();toast('PNG berhasil diekspor')};
-$('helpBtn').onclick=()=>$('helpModal').hidden=false;$('closeHelp').onclick=()=>$('helpModal').hidden=true;$('gotIt').onclick=()=>$('helpModal').hidden=true;$('helpModal').addEventListener('click',e=>{if(e.target===$('helpModal'))$('helpModal').hidden=true});
-window.addEventListener('resize',fitCanvas);
-beads=Array.from({length:20},(_,i)=>({id:['pink','white','pink','clear','pink'][i%5]}));
-renderCatalog();updateUndo();fitCanvas();
+function renderBeads(){while(group.children.length)group.remove(group.children[0]);beads.forEach((b,i)=>{let m=makeMesh(b,i);if(i===selectedIndex){const ring=new THREE.Mesh(new THREE.TorusGeometry(.42,.025,8,32),new THREE.MeshBasicMaterial({color:'#e17ba8'}));ring.position.copy(m.position);group.add(ring)}group.add(m)});$('countLabel').textContent=beads.length;$('totalPrice').textContent='Rp '+(beads.length*(+$('price').value||0)).toLocaleString('id-ID')}
+function resize(){const w=$('stage').clientWidth,h=$('stage').clientHeight;camera.aspect=w/h;camera.updateProjectionMatrix();renderer.setSize(w,h,false)}new ResizeObserver(resize).observe($('stage'));resize();
+function animate(){requestAnimationFrame(animate);controls.update();renderer.render(scene,camera)}animate();$('loading').style.display='none';
+function initial(){beads=Array.from({length:24},(_,i)=>({type:'round',color:palette[i%palette.length]}));renderBeads()}initial();
+function add(type=selectedType){snapshot();beads.push({type,color:selectedColor});selectedIndex=beads.length-1;renderBeads()}
+function restore(json){beads=JSON.parse(json);selectedIndex=-1;renderBeads()}
+$('types').innerHTML=types.map(([v,ico,n],i)=>`<button class="type ${i===0?'selected':''}" data-type="${v}"><i>${ico}</i><small>${n}</small></button>`).join('');
+$('types').addEventListener('click',e=>{let b=e.target.closest('[data-type]');if(!b)return;selectedType=b.dataset.type;document.querySelectorAll('.type').forEach(x=>x.classList.toggle('selected',x===b))});
+$('swatches').innerHTML=palette.map(c=>`<button class="swatch" data-color="${c}" style="background:${c}"></button>`).join('');
+$('swatches').addEventListener('click',e=>{let b=e.target.closest('[data-color]');if(!b)return;selectedColor=b.dataset.color;document.querySelectorAll('.swatch').forEach(x=>x.classList.toggle('selected',x===b))});
+$('applyColor').onclick=()=>{$('customColor').value=selectedColor=$('customColor').value;if(selectedIndex>=0){snapshot();beads[selectedIndex].color=selectedColor;renderBeads()}};
+$('addBtn').onclick=()=>add();$('removeBtn').onclick=()=>{if(selectedIndex<0)return;snapshot();beads.splice(selectedIndex,1);selectedIndex=-1;renderBeads()};
+document.querySelectorAll('[data-charm]').forEach(b=>b.onclick=()=>add(b.dataset.charm));
+$('size').oninput=e=>{$('sizeLabel').textContent=e.target.value+' cm';braceletRadius=2.55*(+e.target.value/17);renderBeads()};
+$('count').oninput=e=>$('countLabel').textContent=e.target.value;
+$('arrangeBtn').onclick=()=>{snapshot();let n=+$('count').value;beads=Array.from({length:n},(_,i)=>({type:beads[i%Math.max(beads.length,1)]?.type||'round',color:beads[i%Math.max(beads.length,1)]?.color||palette[i%palette.length]}));selectedIndex=-1;renderBeads()};
+$('price').oninput=renderBeads;
+$('undoBtn').onclick=()=>{if(!undoStack.length)return;redoStack.push(JSON.stringify(beads));restore(undoStack.pop())};
+$('redoBtn').onclick=()=>{if(!redoStack.length)return;undoStack.push(JSON.stringify(beads));restore(redoStack.pop())};
+$('saveBtn').onclick=()=>{localStorage.setItem('beadcraft4',JSON.stringify({beads,size:$('size').value,count:$('count').value}));$('saveBtn').textContent='Tersimpan ✓';setTimeout(()=>$('saveBtn').textContent='Simpan',1300)};
+$('loadBtn').onclick=()=>{let d=localStorage.getItem('beadcraft4');if(d){let x=JSON.parse(d);beads=x.beads;$('size').value=x.size;$('count').value=x.count;braceletRadius=2.55*(+x.size/17);renderBeads()}};
+$('pngBtn').onclick=()=>{renderer.render(scene,camera);let a=document.createElement('a');a.download='beadcraft4-design.png';a.href=renderer.domElement.toDataURL('image/png');a.click()};
+$('resetView').onclick=()=>{camera.position.set(0,5.7,9.2);controls.target.set(0,0,0);controls.update()};
+$('imageInput').onchange=async e=>{let f=e.target.files[0];if(!f)return;let img=new Image();img.onload=()=>{let c=document.createElement('canvas'),ctx=c.getContext('2d');c.width=64;c.height=64;ctx.drawImage(img,0,0,64,64);let data=ctx.getImageData(0,0,64,64).data;let n=+$('count').value,colors=[];for(let i=0;i<n;i++){let x=Math.floor((i/n)*63),y=32,p=(y*64+x)*4;colors.push('#'+[data[p],data[p+1],data[p+2]].map(v=>v.toString(16).padStart(2,'0')).join(''))}snapshot();beads=colors.map(color=>({type:'round',color}));renderBeads();URL.revokeObjectURL(img.src)};img.src=URL.createObjectURL(f)};
+renderer.domElement.addEventListener('pointerdown',e=>{const rect=renderer.domElement.getBoundingClientRect(),mouse=new THREE.Vector2((e.clientX-rect.left)/rect.width*2-1,-((e.clientY-rect.top)/rect.height)*2+1),ray=new THREE.Raycaster();ray.setFromCamera(mouse,camera);let hits=ray.intersectObjects(group.children,true);if(hits.length){let obj=hits[0].object;while(obj.parent&&obj.parent!==group)obj=obj.parent;if(obj.userData.index!==undefined){selectedIndex=obj.userData.index;selectedType=beads[selectedIndex].type;selectedColor=beads[selectedIndex].color;renderBeads()}}});
+document.querySelectorAll('.tab').forEach(b=>b.onclick=()=>{document.querySelectorAll('.tab,.panel').forEach(x=>x.classList.remove('active'));b.classList.add('active');$(b.dataset.tab).classList.add('active')});
