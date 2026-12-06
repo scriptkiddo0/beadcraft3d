@@ -101,12 +101,12 @@ function makeTexture(bead){
    ctx.strokeStyle='rgba(255,255,255,.22)';ctx.lineWidth=.7+rand()*1.5;ctx.stroke();
   }
  } else if(finish==='glass'){
-  // Translucent-looking swirls, suspended bubbles and reflective flecks.
+  // Saturated Murano ribbons, suspended bubbles and reflective flecks.
   for(let i=0;i<30;i++){
    ctx.beginPath();const y=rand()*512;ctx.moveTo(0,y);
    ctx.bezierCurveTo(130,y-100+rand()*200,360,y+100-rand()*200,512,y-40+rand()*80);
-   ctx.strokeStyle=i%2?'rgba(255,255,255,.24)':'rgba(25,35,60,.10)';
-   ctx.lineWidth=3+rand()*15;ctx.stroke();
+   const swirl=['rgba(255,255,255,.62)','rgba(20,35,55,.25)','rgba(255,190,110,.48)','rgba(235,95,145,.42)','rgba(70,190,180,.42)'];
+   ctx.strokeStyle=swirl[i%swirl.length];ctx.lineWidth=5+rand()*19;ctx.stroke();
   }
   for(let i=0;i<95;i++){
    const r=1+rand()*7,x=rand()*512,y=rand()*512;ctx.beginPath();ctx.arc(x,y,r,0,Math.PI*2);
@@ -137,7 +137,17 @@ function makeTexture(bead){
  const tex=new THREE.CanvasTexture(canvas);tex.colorSpace=THREE.SRGBColorSpace;
  tex.wrapS=tex.wrapT=THREE.RepeatWrapping;tex.anisotropy=4;textureCache.set(key,tex);return tex;
 }
-function material(bead){const metal=bead.finish==='metal',glass=bead.finish==='glass';return new THREE.MeshPhysicalMaterial({color:'#ffffff',map:makeTexture(bead),roughness:bead.type==='pearl'?.16:metal?.24:glass?.12:.32,metalness:metal?.72:.04,clearcoat:1,clearcoatRoughness:.08,iridescence:bead.type==='pearl'||glass?.65:0,iridescenceIOR:1.3,transparent:false});}
+function material(bead){
+ const metal=bead.finish==='metal',glass=bead.finish==='glass',pearl=bead.finish==='pearl'||bead.type==='pearl',resin=bead.finish==='resin';
+ return new THREE.MeshPhysicalMaterial({
+  color:'#ffffff',map:makeTexture(bead),
+  roughness:pearl?.13:metal?.2:glass?.08:resin?.19:.27,
+  metalness:metal?.78:.02,clearcoat:1,clearcoatRoughness:pearl?.06:.1,
+  iridescence:pearl||glass?.8:0,iridescenceIOR:1.32,
+  transmission:glass?.22:0,thickness:glass?.7:0,
+  transparent:glass,opacity:glass?.94:1,depthWrite:!glass
+ });
+}
 function beadGeometry(type){
  if(type==='crystal')return new THREE.IcosahedronGeometry(.34,1);
  if(type==='cube')return new THREE.BoxGeometry(.48,.48,.48,2,2,2);
@@ -233,27 +243,26 @@ function screenRay(e){const r=renderer.domElement.getBoundingClientRect();pointe
 function pointOnWorkPlane(e){screenRay(e);const p=new THREE.Vector3();return raycaster.ray.intersectPlane(dragPlane,p)?p:null;}
 // Keep every newly placed or moved bead exactly on the bracelet's circular string path.
 function angleDistance(a,b){return Math.abs(Math.atan2(Math.sin(a-b),Math.cos(a-b)));}
-function snapToBracelet(p,excludeIndex=-1,targetCount=beads.length+1){
- const wanted=Math.atan2(p.y,p.x),scale=scaleForCount(targetCount);
- const minGap=2*Math.asin(Math.min(.99,(.66*scale+.025)/(2*braceletRadius)));
- let best=null,bestDistance=Infinity;
- // Search around the requested touch angle and choose the closest collision-free point.
- for(let step=0;step<720;step++){
-  const offsets=step===0?[0]:[step*Math.PI/360,-step*Math.PI/360];
-  for(const a0 of offsets){
-   const a=wanted+a0;
-   let clear=true;
-   for(let i=0;i<beads.length;i++){
-    if(i===excludeIndex)continue;
-    const other=beads[i],otherAngle=Math.atan2(other.y,other.x);
-    const otherGap=2*Math.asin(Math.min(.99,(.66*(other.scale??scale)+.025)/(2*braceletRadius)));
-    if(angleDistance(a,otherAngle)<(minGap+otherGap)/2){clear=false;break;}
-   }
-   if(clear){best=a;bestDistance=Math.abs(a0);break;}
-  }
-  if(best!==null)break;
- }
- const a=best??wanted;
+function reflowBracelet(movingIndex,wantedAngle){
+ // Reserve one slot for the dragged bead, then redistribute its neighbours evenly.
+ // This prevents overlap even when the bracelet is already crowded.
+ const n=beads.length;if(!n)return;
+ const step=Math.PI*2/n,scale=scaleForCount(n);
+ const others=beads.map((b,i)=>({b,i,angle:Math.atan2(b.y,b.x)}))
+  .filter(x=>x.i!==movingIndex)
+  .map(x=>({...x,offset:((x.angle-wantedAngle)%(Math.PI*2)+Math.PI*2)%(Math.PI*2)}))
+  .sort((a,b)=>a.offset-b.offset);
+ const moving=beads[movingIndex];
+ if(moving){moving.x=Math.cos(wantedAngle)*braceletRadius;moving.y=Math.sin(wantedAngle)*braceletRadius;moving.z=0;moving.scale=scale;}
+ others.forEach((item,k)=>{const a=wantedAngle+(k+1)*step;item.b.x=Math.cos(a)*braceletRadius;item.b.y=Math.sin(a)*braceletRadius;item.b.z=0;item.b.scale=scale;});
+ // Animate every bead toward its new slot instead of teleporting the whole bracelet.
+ beads.forEach((b,i)=>{
+  const obj=group.children.find(o=>o.userData.index===i);
+  if(obj){const target=new THREE.Object3D();orientBeadObject(target,b);obj.userData.dragTarget={position:new THREE.Vector3(b.x,b.y,0),quaternion:target.quaternion.clone()};obj.scale.setScalar(scale);}
+ });
+}
+function snapToBracelet(p,targetCount=beads.length+1){
+ const a=Math.atan2(p.y,p.x),scale=scaleForCount(targetCount);
  return {x:Math.cos(a)*braceletRadius,y:Math.sin(a)*braceletRadius,z:0,scale};
 }
 function orientBeadObject(obj,b){
@@ -273,7 +282,7 @@ function finishPaletteDrag(e){
  const inside=e.type!=='pointercancel'&&e.clientX>=stageRect.left&&e.clientX<=stageRect.right&&e.clientY>=stageRect.top&&e.clientY<=stageRect.bottom;
  if(inside&&dragMoved){
   const p=pointOnWorkPlane(e);
-  if(p){snapshot();const preset=window.dragBeadPreset,spot=snapToBracelet(p,-1,beads.length+1);beads.push({...preset,type:preset?.type||dragTemplate,color:preset?.color||selectedColor,...spot});selectedIndex=beads.length-1;renderBeads();}
+  if(p){snapshot();const preset=window.dragBeadPreset,spot=snapToBracelet(p,beads.length+1);beads.push({...preset,type:preset?.type||dragTemplate,color:preset?.color||selectedColor,...spot});selectedIndex=beads.length-1;reflowBracelet(selectedIndex,Math.atan2(p.y,p.x));renderBeads();}
  }
  document.querySelectorAll('.bead-card.dragging').forEach(x=>x.classList.remove('dragging'));
  window.dragBeadPreset=null;dragTemplate=null;dragMoved=false;dragPointerId=null;dragStart=null;controls.enabled=true;
@@ -286,7 +295,7 @@ renderer.domElement.addEventListener('pointerdown',e=>{
  if(dragTemplate)return;
  const i=hitBead(e); if(i<0)return;
  const p=pointOnWorkPlane(e); if(!p)return;
- snapshot(); selectedIndex=i; selectedType=beads[i].type; selectedColor=beads[i].color;
+ selectedIndex=i; selectedType=beads[i].type; selectedColor=beads[i].color;
  dragState={index:i,offsetX:beads[i].x-p.x,offsetY:beads[i].y-p.y,pointerId:e.pointerId,moved:false};
  controls.enabled=false; renderer.domElement.setPointerCapture(e.pointerId); renderBeads(); e.preventDefault();
 });
@@ -295,14 +304,7 @@ renderer.domElement.addEventListener('pointermove',e=>{
  const p=pointOnWorkPlane(e); if(!p)return;
  const b=beads[dragState.index]; if(!b)return;
  if(!dragState.moved){snapshot();dragState.moved=true;}
- const spot=snapToBracelet(p,dragState.index,beads.length);b.x=spot.x;b.y=spot.y;b.z=0;b.scale=spot.scale;
- const beadObject=group.children.find(o=>o.userData.index===dragState.index);
- if(beadObject){
-  const targetPosition=new THREE.Vector3(b.x,b.y,0);
-  const targetObject=new THREE.Object3D();orientBeadObject(targetObject,b);
-  beadObject.userData.dragTarget={position:targetPosition,quaternion:targetObject.quaternion.clone()};
-  beadObject.scale.setScalar(b.scale??1);
- }
+ reflowBracelet(dragState.index,Math.atan2(p.y+dragState.offsetY,p.x+dragState.offsetX));
  const trash=$('trashDrop');if(trash){const r=trash.getBoundingClientRect();trash.classList.toggle('ready',e.clientX>=r.left&&e.clientX<=r.right&&e.clientY>=r.top&&e.clientY<=r.bottom);}
 });
 function finishBeadDrag(e){
