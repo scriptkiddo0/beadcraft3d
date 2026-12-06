@@ -55,6 +55,15 @@ const pointer = new THREE.Vector2();
 function snapshot(){ undoStack.push(JSON.stringify(beads)); if(undoStack.length>40) undoStack.shift(); redoStack=[]; }
 const textureCache=new Map();
 function makeTexture(bead){
+ if(bead.imageData){
+  const imageKey='custom-'+bead.imageData.length+'-'+bead.imageData.slice(-48);
+  if(textureCache.has(imageKey))return textureCache.get(imageKey);
+  const canvas=document.createElement('canvas');canvas.width=512;canvas.height=512;
+  const ctx=canvas.getContext('2d');ctx.fillStyle=bead.color||'#ffffff';ctx.fillRect(0,0,512,512);
+  const tex=new THREE.CanvasTexture(canvas);tex.colorSpace=THREE.SRGBColorSpace;tex.anisotropy=8;
+  const img=new Image();img.onload=()=>{ctx.clearRect(0,0,512,512);ctx.drawImage(img,0,0,512,512);tex.needsUpdate=true;};img.src=bead.imageData;
+  textureCache.set(imageKey,tex);return tex;
+ }
  const key=`${bead.id??'basic'}-${bead.color||'#f4a9c8'}-${bead.finish||'basic'}-${bead.family||''}`;
  if(textureCache.has(key))return textureCache.get(key);
  const canvas=document.createElement('canvas');canvas.width=512;canvas.height=512;
@@ -282,7 +291,7 @@ renderer.domElement.addEventListener('pointerdown',e=>{
  controls.enabled=false; renderer.domElement.setPointerCapture(e.pointerId); renderBeads(); e.preventDefault();
 });
 renderer.domElement.addEventListener('pointermove',e=>{
- if(!dragState)return;
+ if(!dragState||e.pointerId!==dragState.pointerId)return;
  const p=pointOnWorkPlane(e); if(!p)return;
  const b=beads[dragState.index]; if(!b)return;
  const spot=snapToBracelet(p,dragState.index,beads.length);b.x=spot.x;b.y=spot.y;b.z=0;b.scale=spot.scale;
@@ -296,10 +305,10 @@ renderer.domElement.addEventListener('pointermove',e=>{
  const trash=$('trashDrop');if(trash){const r=trash.getBoundingClientRect();trash.classList.toggle('ready',e.clientX>=r.left&&e.clientX<=r.right&&e.clientY>=r.top&&e.clientY<=r.bottom);}
 });
 function finishBeadDrag(e){
- if(!dragState)return;
+ if(!dragState||e.pointerId!==dragState.pointerId)return;
  const trash=$('trashDrop');let remove=false;
  if(trash){const r=trash.getBoundingClientRect();remove=e.clientX>=r.left&&e.clientX<=r.right&&e.clientY>=r.top&&e.clientY<=r.bottom;trash.classList.remove('ready');}
- if(remove){beads.splice(dragState.index,1);selectedIndex=-1;}
+ if(remove){beads.splice(dragState.index,1);selectedIndex=-1;}else{selectedIndex=dragState.index;}
  dragState=null;controls.enabled=true;if(remove)renderBeads();else{$('countLabel').textContent=beads.length;$('totalPrice').textContent='Rp '+(beads.length*(+$('price').value||0)).toLocaleString('id-ID');}
 }
 renderer.domElement.addEventListener('pointerup',finishBeadDrag);
@@ -308,17 +317,18 @@ renderer.domElement.addEventListener('pointercancel',finishBeadDrag);
 $('swatches').innerHTML=palette.map(c=>`<button class="swatch" data-color="${c}" style="background:${c}"></button>`).join('');
 $('swatches').addEventListener('click',e=>{const b=e.target.closest('[data-color]');if(!b)return;selectedColor=b.dataset.color;document.querySelectorAll('.swatch').forEach(x=>x.classList.toggle('selected',x===b));});
 $('applyColor').onclick=()=>{selectedColor=$('customColor').value;if(selectedIndex>=0){snapshot();beads[selectedIndex].color=selectedColor;renderBeads();}};
-$('size').oninput=e=>{$('sizeLabel').textContent=e.target.value+' cm';braceletRadius=2.55*(+e.target.value/17);drawCord();};
+$('size').oninput=e=>{$('sizeLabel').textContent=e.target.value+' cm';const oldRadius=braceletRadius;braceletRadius=2.55*(+e.target.value/17);beads.forEach(b=>{const a=Math.atan2(b.y,b.x);b.x=Math.cos(a)*braceletRadius;b.y=Math.sin(a)*braceletRadius;});drawCord();renderBeads();};
 $('count').oninput=e=>$('countLabel').textContent=e.target.value;
 $('arrangeBtn').onclick=()=>{snapshot();const n=+$('count').value;beads=placeOnBracelet(n);selectedIndex=-1;renderBeads();};
 $('price').oninput=renderBeads;
 $('undoBtn').onclick=()=>{if(!undoStack.length)return;redoStack.push(JSON.stringify(beads));restore(undoStack.pop());};
 $('redoBtn').onclick=()=>{if(!redoStack.length)return;undoStack.push(JSON.stringify(beads));restore(redoStack.pop());};
 $('saveBtn').onclick=()=>{localStorage.setItem('beadcraft4',JSON.stringify({beads,size:$('size').value,count:$('count').value}));$('saveBtn').textContent='Tersimpan ✓';setTimeout(()=>$('saveBtn').textContent='Simpan',1300);};
-$('loadBtn').onclick=()=>{const d=localStorage.getItem('beadcraft4');if(d){const x=JSON.parse(d);beads=x.beads;$('size').value=x.size;$('count').value=x.count;braceletRadius=2.55*(+x.size/17);renderBeads();}};
+$('loadBtn').onclick=()=>{const d=localStorage.getItem('beadcraft4');if(d){const x=JSON.parse(d);beads=x.beads;$('size').value=x.size;$('sizeLabel').textContent=x.size+' cm';$('count').value=x.count;$('countLabel').textContent=x.count;braceletRadius=2.55*(+x.size/17);beads.forEach(b=>{const a=Math.atan2(b.y,b.x);b.x=Math.cos(a)*braceletRadius;b.y=Math.sin(a)*braceletRadius;});drawCord();selectedIndex=-1;renderBeads();}};
 $('pngBtn').onclick=()=>{renderer.render(scene,camera);const a=document.createElement('a');a.download='beadcraft4-design.png';a.href=renderer.domElement.toDataURL('image/png');a.click();};
 $('zoomIn').onclick=()=>{camera.position.z=Math.max(controls.minDistance,camera.position.z*.88);controls.update();};
 $('zoomOut').onclick=()=>{camera.position.z=Math.min(controls.maxDistance,camera.position.z/0.88);controls.update();};
 $('resetView').onclick=()=>{camera.position.set(0,0,10.5);controls.target.set(0,0,0);controls.update();};
+$('beadTextureInput')?.addEventListener('change',e=>{const file=e.target.files?.[0];if(!file)return;if(selectedIndex<0){alert('Pilih manik pada gelang terlebih dahulu, lalu impor gambar teksturnya.');e.target.value='';return;}const reader=new FileReader();reader.onload=()=>{snapshot();beads[selectedIndex].imageData=reader.result;renderBeads();};reader.readAsDataURL(file);});
 $('imageInput').onchange=e=>{const f=e.target.files[0];if(!f)return;const img=new Image();img.onload=()=>{const c=document.createElement('canvas'),ctx=c.getContext('2d');c.width=64;c.height=64;ctx.drawImage(img,0,0,64,64);const data=ctx.getImageData(0,0,64,64).data,n=+$('count').value,colors=[];for(let i=0;i<n;i++){const x=Math.floor(i/n*63),p=(32*64+x)*4;colors.push('#'+[data[p],data[p+1],data[p+2]].map(v=>v.toString(16).padStart(2,'0')).join(''));}snapshot();beads=placeOnBracelet(n).map((b,i)=>({...b,color:colors[i]}));renderBeads();URL.revokeObjectURL(img.src);};img.src=URL.createObjectURL(f);};
 document.querySelectorAll('.tab').forEach(b=>b.onclick=()=>{document.querySelectorAll('.tab,.panel').forEach(x=>x.classList.remove('active'));b.classList.add('active');$(b.dataset.tab).classList.add('active');});
