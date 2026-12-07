@@ -242,7 +242,10 @@ function beadRoll(b){
  return b.roll;
 }
 function makeMesh(b,i){
- const special=['cube','heart','star','flower','crystal'].includes(b.type);
+ // Disc Spacer memakai profil washer seperti Metal Spacer, bukan cakram pipih.
+ const isDiscSpacer=b.type==='disc'&&/spacer/i.test(b.family||'');
+ const geometryType=isDiscSpacer?'spacer':b.type;
+ const special=['cube','heart','star','flower','crystal'].includes(b.type)||isDiscSpacer;
  const g=new THREE.Group();
  if(b.imageData){
   // Gambar impor ditampilkan sebagai bidang 2D dengan alpha PNG, bukan dibungkus bola.
@@ -251,7 +254,7 @@ function makeMesh(b,i){
   const m=new THREE.Mesh(new THREE.PlaneGeometry(.72,.72),imageMaterial);
   m.position.z=.12;g.add(m);
  }else{
-  const m=new THREE.Mesh(special?shapeGeometry(b.type):beadGeometry(b.type),material(b));
+  const m=new THREE.Mesh(special?shapeGeometry(geometryType):beadGeometry(b.type),material(b));
   m.castShadow=true;m.receiveShadow=true;g.add(m);
  }
  if(b.type==='pearl'||b.finish==='pearl'){const glint=new THREE.Mesh(new THREE.SphereGeometry(.045,12,12),new THREE.MeshBasicMaterial({color:'#fff'}));glint.position.set(-.12,.16,.25);g.add(glint);}
