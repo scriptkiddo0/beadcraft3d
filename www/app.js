@@ -315,7 +315,7 @@ document.querySelectorAll('#beadLibrary, #importedBeadLibrary').forEach(host=>ho
  const preset=imported?importedPreset(imported):presetForCard(card);
  if(!preset)return;
  dragTemplate=preset.type;window.dragBeadPreset=preset;dragCard=card||imported;
- dragCard.classList.add('dragging');dragMoved=false;dragPointerId=e.pointerId;dragStart={x:e.clientX,y:e.clientY};try{dragCard.setPointerCapture(e.pointerId);}catch{}
+ dragCard.classList.add('dragging');dragMoved=false;dragPointerId=e.pointerId;dragStart={x:e.clientX,y:e.clientY};try{// Jangan capture pointer pada kartu: browser tetap boleh scroll vertikal.}catch{}
 }));
 
 function restore(json){beads=JSON.parse(json);selectedIndex=-1;renderBeads();}
@@ -324,9 +324,21 @@ function pointOnWorkPlane(e){screenRay(e);const p=new THREE.Vector3();return ray
 // Keep every newly placed or moved bead exactly on the bracelet's circular string path.
 function angleDistance(a,b){return Math.abs(Math.atan2(Math.sin(a-b),Math.cos(a-b)));}
 function reflowBracelet(movingIndex,wantedAngle){
- // Pindahkan hanya manik yang sedang diseret. Manik lain tetap di slotnya,
- // sehingga gelang tidak ikut berputar atau seluruh susunannya bergeser.
+ // Pindahkan hanya manik yang sedang diseret dan cegah dua bola saling menembus.
  const moving=beads[movingIndex];if(!moving)return;
+ const minGap=2*Math.asin(Math.min(.98,(.34*(moving.scale||scaleForCount(beads.length))*2.08)/(2*braceletRadius)));
+ const occupied=beads.filter((_,i)=>i!==movingIndex).map(b=>Math.atan2(b.y??0,b.x??braceletRadius));
+ const fits=a=>occupied.every(other=>angleDistance(a,other)>=minGap);
+ if(!fits(wantedAngle)){
+  let best=null;
+  for(let step=1;step<=210;step++){
+   const delta=step*.015;
+   for(const sign of [-1,1]){const candidate=wantedAngle+delta*sign;if(fits(candidate)){best=candidate;break;}}
+   if(best!==null)break;
+  }
+  if(best!==null)wantedAngle=best;
+  else wantedAngle=Math.atan2(moving.y,moving.x);
+ }
  moving.x=Math.cos(wantedAngle)*braceletRadius;
  moving.y=Math.sin(wantedAngle)*braceletRadius;
  moving.z=0;
