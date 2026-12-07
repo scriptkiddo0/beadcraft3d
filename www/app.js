@@ -213,6 +213,12 @@ function beadGeometry(type){
  return new THREE.SphereGeometry(.34,56,40);
 }
 function shapeGeometry(type){
+ if(type==='barrel'){
+  // Bentuk barel tetap dipertahankan; sumbu lubangnya diarahkan searah senar.
+  const g=new THREE.CylinderGeometry(.27,.27,.42,32,1);
+  g.rotateX(Math.PI/2);
+  return g;
+ }
  if(type==='spacer'){
   const torus=new THREE.TorusGeometry(.22,.105,16,40);
   // Default torus bore axis is local Z; the group rotates it onto the cord tangent.
@@ -246,10 +252,10 @@ function beadRoll(b){
  return b.roll;
 }
 function makeMesh(b,i){
- // Semua varian spacer (termasuk Barrel Spacer dan Disc Spacer) memakai
- // geometri washer yang sama agar profil sampingnya konsisten di semua posisi.
+ // Samakan orientasi view spacer, tetapi pertahankan bentuk masing-masing.
  const isSpacerAccessory=/spacer/i.test(b.family||'')||b.type==='spacer';
- const geometryType=isSpacerAccessory?'spacer':b.type;
+ const isDiscSpacer=b.type==='disc'&&isSpacerAccessory;
+ const geometryType=isDiscSpacer?'spacer':b.type;
  const special=['cube','heart','star','flower','crystal'].includes(b.type)||isSpacerAccessory;
  const g=new THREE.Group();
  if(b.imageData){
