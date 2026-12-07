@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 
 const $ = id => document.getElementById(id);
 const palette = ['#f4a9c8','#f7c9d9','#f6d98c','#b8dfd0','#b9d7f2','#cdb9e9','#ffffff','#e8a58c','#a9c6ad','#d9c0a7','#f2a4a4','#a9dfe1'];
@@ -25,7 +26,9 @@ let braceletRadius=2.55, dragState=null, dragTemplate=null, dragMoved=false, dra
 const scene = new THREE.Scene(); scene.background = new THREE.Color('#fbf1f6');
 const camera = new THREE.PerspectiveCamera(42,1,.1,100); camera.position.set(0,0,10.5);
 const renderer = new THREE.WebGLRenderer({antialias:true,preserveDrawingBuffer:true});
-renderer.setPixelRatio(Math.min(devicePixelRatio,2)); renderer.outputColorSpace=THREE.SRGBColorSpace; renderer.shadowMap.enabled=true; $('stage').appendChild(renderer.domElement);
+renderer.setPixelRatio(Math.min(devicePixelRatio,2)); renderer.outputColorSpace=THREE.SRGBColorSpace; renderer.toneMapping=THREE.ACESFilmicToneMapping; renderer.toneMappingExposure=1.12; renderer.shadowMap.enabled=true; $('stage').appendChild(renderer.domElement);
+// Soft studio reflections give polished beads realistic highlights and depth.
+const pmrem=new THREE.PMREMGenerator(renderer); const studio=new RoomEnvironment(); scene.environment=pmrem.fromScene(studio).texture; studio.dispose(); pmrem.dispose();
 const controls = new OrbitControls(camera,renderer.domElement);
 controls.enableDamping=true;
 controls.enableRotate=false; // Fixed overhead designer view, matching the reference video.
@@ -140,11 +143,11 @@ function makeTexture(bead){
 function material(bead){
  const metal=bead.finish==='metal',glass=bead.finish==='glass',pearl=bead.finish==='pearl'||bead.type==='pearl',resin=bead.finish==='resin';
  return new THREE.MeshPhysicalMaterial({
-  color:'#ffffff',map:makeTexture(bead),
-  roughness:pearl?.13:metal?.2:glass?.08:resin?.19:.27,
-  metalness:metal?.78:.02,clearcoat:1,clearcoatRoughness:pearl?.06:.1,
-  iridescence:pearl||glass?.8:0,iridescenceIOR:1.32,
-  transmission:glass?.22:0,thickness:glass?.7:0,
+  color:'#ffffff',map:makeTexture(bead),bumpMap:makeTexture(bead),bumpScale:pearl?.012:glass?.008:metal?.006:resin?.022:.035,
+  roughness:pearl?.19:metal?.24:glass?.12:resin?.23:.31,
+  metalness:metal?.82:.015,clearcoat:1,clearcoatRoughness:pearl?.09:glass?.055:.14,
+  iridescence:pearl?.72:glass?.42:0,iridescenceIOR:1.38,iridescenceThicknessRange:[280,620],
+  transmission:glass?.34:0,thickness:glass?.9:0,
   transparent:glass,opacity:glass?.94:1,depthWrite:!glass
  });
 }
