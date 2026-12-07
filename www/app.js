@@ -177,9 +177,9 @@ function beadGeometry(type){
  if(type==='spacer')return new THREE.TorusGeometry(.23,.12,16,32);
  if(type==='barrel')return new THREE.CylinderGeometry(.27,.27,.42,32,1);
  if(type==='disc')return new THREE.CylinderGeometry(.34,.34,.18,40);
- // Rounded bead with a central bore; local Y follows the cord direction.
- const profile=[new THREE.Vector2(.075,-.23),new THREE.Vector2(.17,-.225),new THREE.Vector2(.265,-.17),new THREE.Vector2(.32,-.08),new THREE.Vector2(.335,0),new THREE.Vector2(.32,.08),new THREE.Vector2(.265,.17),new THREE.Vector2(.17,.225),new THREE.Vector2(.075,.23)];
- return new THREE.LatheGeometry(profile,48);
+ // Round beads are full smooth spheres (no visible side profile or oversized bore).
+ // The cord is rendered behind the spheres and appears only in the gaps.
+ return new THREE.SphereGeometry(.34,56,40);
 }
 function shapeGeometry(type){
  if(type==='spacer'){
