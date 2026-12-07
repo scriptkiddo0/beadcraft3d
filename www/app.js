@@ -42,13 +42,26 @@ const cordGroup = new THREE.Group(); scene.add(cordGroup);
 const group = new THREE.Group(); scene.add(group);
 function drawCord(){
  while(cordGroup.children.length){const o=cordGroup.children.pop();o.geometry?.dispose();o.material?.dispose();}
- // A continuous, slightly translucent nylon string remains visible through the center of the beads.
- const pts=[];for(let i=0;i<96;i++){const a=i/96*Math.PI*2;pts.push(new THREE.Vector3(Math.cos(a)*braceletRadius,Math.sin(a)*braceletRadius,.345));}
- const curve=new THREE.CatmullRomCurve3(pts,true,'catmullrom',.35);
- const tube=new THREE.Mesh(new THREE.TubeGeometry(curve,256,.026,10,true),new THREE.MeshPhysicalMaterial({color:'#d8c9bd',roughness:.22,metalness:.12,transparent:true,opacity:.95,clearcoat:1}));
- tube.renderOrder=0;cordGroup.add(tube);
- const highlight=new THREE.Mesh(new THREE.TubeGeometry(curve,256,.008,8,true),new THREE.MeshBasicMaterial({color:'#fff5e9',transparent:true,opacity:.9}));
- highlight.renderOrder=2;cordGroup.add(highlight);
+ // Benang hanya digambar pada celah antar-man ik; bagian yang masuk ke dalam manik disembunyikan.
+ const angles=beads.map(b=>Math.atan2(b.y??0,b.x??braceletRadius)).sort((a,b)=>a-b);
+ if(!angles.length)return;
+ const beadHalfAngle=Math.asin(Math.min(.98,.35/braceletRadius));
+ const makeSegment=(a0,a1)=>{
+  if(a1-a0<.012)return;
+  const pts=[];const steps=Math.max(8,Math.ceil((a1-a0)*48));
+  for(let i=0;i<=steps;i++){const a=a0+(a1-a0)*i/steps;pts.push(new THREE.Vector3(Math.cos(a)*braceletRadius,Math.sin(a)*braceletRadius,.345));}
+  const curve=new THREE.CatmullRomCurve3(pts,false,'catmullrom',.35);
+  const tube=new THREE.Mesh(new THREE.TubeGeometry(curve,steps,.026,10,false),new THREE.MeshPhysicalMaterial({color:'#d8c9bd',roughness:.22,metalness:.12,transparent:true,opacity:.95,clearcoat:1}));
+  tube.renderOrder=0;cordGroup.add(tube);
+  const highlight=new THREE.Mesh(new THREE.TubeGeometry(curve,steps,.008,8,false),new THREE.MeshBasicMaterial({color:'#fff5e9',transparent:true,opacity:.9}));
+  highlight.renderOrder=2;cordGroup.add(highlight);
+ };
+ // For every neighboring pair, draw only the exposed arc between their bead edges.
+ for(let i=0;i<angles.length;i++){
+  const a=angles[i],next=i===angles.length-1?angles[0]+Math.PI*2:angles[i+1];
+  const from=a+beadHalfAngle,to=next-beadHalfAngle;
+  if(to>from)makeSegment(from,to);
+ }
 }
 const dragPlane = new THREE.Plane(new THREE.Vector3(0,0,1),0);
 const raycaster = new THREE.Raycaster();
@@ -218,6 +231,7 @@ function scaleForCount(n){return Math.max(.38,Math.min(1,(Math.PI*2*braceletRadi
 function updateBeadScales(){const s=scaleForCount(beads.length);beads.forEach(b=>{b.scale=s;});}
 function renderBeads(){
  updateBeadScales();
+ drawCord();
  while(group.children.length){const o=group.children.pop();o.traverse(n=>{if(n.geometry)n.geometry.dispose();if(n.material){if(Array.isArray(n.material))n.material.forEach(m=>m.dispose());else n.material.dispose();}});}
  beads.forEach((b,i)=>group.add(makeMesh(b,i)));
  $('countLabel').textContent=beads.length; $('totalPrice').textContent='Rp '+(beads.length*(+$('price').value||0)).toLocaleString('id-ID');
