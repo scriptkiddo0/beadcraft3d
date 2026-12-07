@@ -41,3 +41,6 @@
 #stage canvas{touch-action:none;}
 .danger{border-color:#efc4d2;color:#b84d70;background:#fff2f6;}
 .zoom-actions{grid-template-columns:repeat(5,minmax(0,1fr));}
+
+/* Palette items can now be dragged vertically onto the bracelet; scroll using the tray gaps/background. */
+.bead-card,.imported-bead-card,.type{touch-action:none;}
