@@ -249,12 +249,19 @@ function addPresetToBracelet(preset,angle){
  reflowBracelet(selectedIndex,a);
  renderBeads();
 }
-$('beadLibrary')?.addEventListener('pointerdown',e=>{
- const card=e.target.closest('[data-bead-id]');if(!card)return;
- const preset=presetForCard(card);if(!preset)return;
+function importedPreset(card){
+ const b=importedBeadImages[Number(card?.dataset.importedBeadId)];if(!b)return null;
+ return {id:'imported-'+Number(card.dataset.importedBeadId),family:'Imported Image',finish:'glass',type:'pearl',color:'#ffffff',name:b.name,imageData:b.imageData};
+}
+document.querySelectorAll('#beadLibrary, #importedBeadLibrary').forEach(host=>host.addEventListener('pointerdown',e=>{
+ if(e.target.closest('[data-remove-imported]'))return;
+ const imported=e.target.closest('[data-imported-bead-id]');
+ const card=e.target.closest('[data-bead-id]');
+ const preset=imported?importedPreset(imported):presetForCard(card);
+ if(!preset)return;
  dragTemplate=preset.type;window.dragBeadPreset=preset;dragCard=card||imported;
- card.classList.add('dragging');dragMoved=false;dragPointerId=e.pointerId;dragStart={x:e.clientX,y:e.clientY};
-});
+ dragCard.classList.add('dragging');dragMoved=false;dragPointerId=e.pointerId;dragStart={x:e.clientX,y:e.clientY};
+}));
 
 function restore(json){beads=JSON.parse(json);selectedIndex=-1;renderBeads();}
 function screenRay(e){const r=renderer.domElement.getBoundingClientRect();pointer.set((e.clientX-r.left)/r.width*2-1,-((e.clientY-r.top)/r.height)*2+1);raycaster.setFromCamera(pointer,camera);}
