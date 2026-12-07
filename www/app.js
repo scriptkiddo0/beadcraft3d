@@ -278,32 +278,35 @@ function makeMesh(b,i){
  }else if(b.type==='round'||b.type==='pearl'||b.type==='crystal'){
   g.quaternion.setFromUnitVectors(new THREE.Vector3(0,1,0),tangent);
  }
- // Spacer tidak di-roll acak: lubang tengahnya tetap sejajar dengan arah senar.
- if(b.type==='oval')g.rotateZ(beadRoll(b));
+ // Arah lubang/poros aksesori dikunci pada sumbu senar; tidak ada rotasi acak saat render.
  g.userData.index=i;g.userData.beadRef=b;
  if(i===selectedIndex){const ring=new THREE.Mesh(new THREE.TorusGeometry(.43,.025,8,32),new THREE.MeshBasicMaterial({color:'#df78a7'}));g.add(ring);}
  return g;
 }
 function scaleForCount(n){return 1;}
 // Senar otomatis membesar mengikuti total diameter manik agar tidak saling bertumpuk.
+function beadDiameter(b){return .68*(b.scale||1);}
+function layoutBeads(anchorIndex=0,anchorAngle=-Math.PI/2){
+ const n=beads.length;if(!n)return;
+ // Jarak pusat dihitung dari ukuran dua benda yang berdampingan,
+ // bukan memakai ukuran benda terbesar untuk seluruh gelang.
+ const steps=beads.map((b,i)=>(beadDiameter(b)+beadDiameter(beads[(i+1)%n]))*.48);
+ const circumference=steps.reduce((sum,v)=>sum+v,0);
+ braceletRadius=Math.max(.2,circumference/(Math.PI*2));
+ let offset=0;
+ for(let k=0;k<n;k++){
+  const i=(anchorIndex+k)%n,a=anchorAngle+offset/braceletRadius;
+  beads[i].x=Math.cos(a)*braceletRadius;beads[i].y=Math.sin(a)*braceletRadius;beads[i].z=0;
+  offset+=steps[i];
+ }
+}
 function fitBraceletRadius(){
  const n=beads.length;
  if(!n){braceletRadius=baseBraceletRadius;return;}
- const maxDiameter=Math.max(...beads.map(b=>.68*(b.scale||1)));
- // Pusat manik dibuat sedikit lebih rapat dari diameter nominal agar tidak tampak renggang saat digeser.
- // Tumpang tindih visual yang sangat kecil mengompensasi bevel/tekstur dan bentuk mesh.
- const centerSpacing=maxDiameter*.96;
- braceletRadius=n===1?centerSpacing/2:centerSpacing/(2*Math.sin(Math.PI/n));
- // Susun ulang sesuai urutan manik; jumlah berkurang = lingkaran mengecil, bertambah = membesar.
  const anchorIndex=selectedIndex>=0&&selectedIndex<n?selectedIndex:0;
  const anchor=beads[anchorIndex];
  const anchorAngle=Math.atan2(anchor.y??-1,anchor.x??0);
- for(let i=0;i<n;i++){
-  const a=anchorAngle+(i-anchorIndex)*Math.PI*2/n;
-  beads[i].x=Math.cos(a)*braceletRadius;
-  beads[i].y=Math.sin(a)*braceletRadius;
-  beads[i].z=0;
- }
+ layoutBeads(anchorIndex,anchorAngle);
  const viewDistance=Math.max(3.8,braceletRadius*3.7);
  camera.position.set(0,0,viewDistance);camera.lookAt(0,0,0);
 }
@@ -469,19 +472,12 @@ function angleDistance(a,b){return Math.abs(Math.atan2(Math.sin(a-b),Math.cos(a-
 function reflowBracelet(movingIndex,wantedAngle){
  const n=beads.length;if(!n||!beads[movingIndex])return;
  const moving=beads[movingIndex];
- // Pindahkan bead yang dipilih ke sudut baru, lalu urutkan semua bead
- // dan tempatkan pada slot yang sama jaraknya agar tidak saling menumpuk.
  moving.x=Math.cos(wantedAngle)*braceletRadius;
- moving.y=Math.sin(wantedAngle)*braceletRadius;
- moving.z=0;
+ moving.y=Math.sin(wantedAngle)*braceletRadius;moving.z=0;
  beads.sort((a,b)=>Math.atan2(a.y,a.x)-Math.atan2(b.y,b.x));
- const maxDiameter=Math.max(...beads.map(b=>.68*(b.scale||1)));
-  const radius=n===1?maxDiameter/2:Math.max(braceletRadius,maxDiameter/(2*Math.sin(Math.PI/n))*.99);
- braceletRadius=radius;
- const anchor=Math.atan2(beads[0].y,beads[0].x);
- beads.forEach((b,i)=>{
-  const a=anchor+i*Math.PI*2/n;
-  b.x=Math.cos(a)*radius;b.y=Math.sin(a)*radius;b.z=0;
+ const anchorIndex=beads.indexOf(moving);
+ layoutBeads(anchorIndex,wantedAngle);
+ beads.forEach(b=>{
   const obj=group.children.find(o=>o.userData.beadRef===b);
   if(obj){
    const target=new THREE.Object3D();orientBeadObject(target,b);
@@ -489,7 +485,7 @@ function reflowBracelet(movingIndex,wantedAngle){
   }
  });
  group.children.forEach(obj=>{const idx=beads.indexOf(obj.userData.beadRef);if(idx>=0)obj.userData.index=idx;});
- selectedIndex=beads.indexOf(moving);
+ selectedIndex=anchorIndex;
 }
 
 function snapToBracelet(p,targetCount=beads.length+1){
@@ -500,8 +496,7 @@ function orientBeadObject(obj,b){
  const tangent=new THREE.Vector3(-b.y,b.x,0).normalize();
  if(['cube','heart','star','flower','spacer','barrel','disc','oval'].includes(b.type))obj.quaternion.setFromUnitVectors(new THREE.Vector3(0,0,1),tangent);
  else if(b.type==='round'||b.type==='pearl'||b.type==='crystal')obj.quaternion.setFromUnitVectors(new THREE.Vector3(0,1,0),tangent);
- // Pertahankan orientasi spacer saat drag/reflow; hanya oval yang memakai roll tersimpan.
- if(b.type==='oval')obj.rotateZ(beadRoll(b));
+ // Semua aksesori mempertahankan orientasi lubang yang sama saat drag dan reflow.
 }
 function hitBead(e){screenRay(e);const hits=raycaster.intersectObjects(group.children,true);if(!hits.length)return -1;let o=hits[0].object;while(o.parent&&o.parent!==group)o=o.parent;return Number.isInteger(o.userData.index)?o.userData.index:-1;}
 
