@@ -18,8 +18,9 @@
 
 .zoom-actions{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}.zoom-actions button{min-width:0;padding:9px 5px;font-size:11px}
 
-/* Reliable touch drag from bead tray on mobile */
-.bead-card{touch-action:none;-webkit-user-select:none;user-select:none;-webkit-user-drag:none}
+/* Keep vertical scrolling available in the bead tray; taps still add beads and horizontal/diagonal drags can start placement. */
+.bead-library{overflow-y:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;touch-action:pan-y}
+.bead-card{touch-action:pan-y;-webkit-user-select:none;user-select:none;-webkit-user-drag:none}
 .bead-card:focus-visible,.type:focus-visible{outline:2px solid #d982aa;outline-offset:2px}
 
 /* File import controls */
