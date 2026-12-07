@@ -25,7 +25,7 @@ const families=[
 ];
 const beadCatalog=families.flatMap((f,fi)=>f[3].map((color,i)=>({id:fi*10+i,category:f[0],family:f[1],type:f[2],color,name:`${f[1]} ${String(i+1).padStart(2,'0')}`,finish:f[0]})));
 const types = [['round','●','Bulat'],['pearl','◉','Mutiara'],['cube','▣','Kubus'],['heart','♥','Hati'],['star','★','Bintang'],['flower','✿','Bunga'],['spacer','⊙','Spacer'],['crystal','◇','Kristal']];
-let selectedType='round', selectedColor=palette[0], selectedIndex=-1, beads=[], undoStack=[], redoStack=[];
+let selectedType='round', selectedColor=palette[0], selectedIndex=-1, selectedRoundSize=8, beads=[], undoStack=[], redoStack=[];
 let importedBeadImages=[];
 let braceletRadius=2.55, baseBraceletRadius=2.55, dragState=null, dragTemplate=null, dragMoved=false, dragPointerId=null, dragStart=null, dragCard=null;
 
@@ -45,7 +45,8 @@ function drawCord(){
  // Benang hanya digambar pada celah antar-man ik; bagian yang masuk ke dalam manik disembunyikan.
  const angles=beads.map(b=>Math.atan2(b.y??0,b.x??braceletRadius)).sort((a,b)=>a-b);
  if(!angles.length)return;
- const beadHalfAngle=Math.asin(Math.min(.98,.35/braceletRadius));
+ const maxBeadRadius=Math.max(...beads.map(b=>.34*(b.scale||1)));
+ const beadHalfAngle=Math.asin(Math.min(.98,maxBeadRadius/braceletRadius));
  const makeSegment=(a0,a1)=>{
   if(a1-a0<.012)return;
   const pts=[];const steps=Math.max(8,Math.ceil((a1-a0)*48));
@@ -250,7 +251,8 @@ function fitBraceletRadius(){
  const viewDistance=Math.max(3.8,braceletRadius*3.7);
  camera.position.set(0,0,viewDistance);camera.lookAt(0,0,0);
 }
-function updateBeadScales(){beads.forEach(b=>{b.scale=1;});}
+function isRoundBead(b){return ['round','pearl'].includes(b.type);}
+function updateBeadScales(){beads.forEach(b=>{if(isRoundBead(b)){b.sizeMm=Number(b.sizeMm)||8;b.scale=b.sizeMm/8;}else{b.scale=1;}});}
 function renderBeads(){
  updateBeadScales();fitBraceletRadius();
  drawCord();
@@ -281,7 +283,7 @@ function animate(){requestAnimationFrame(animate);
   if(target){obj.position.lerp(target.position,.18);obj.quaternion.slerp(target.quaternion,.18);if(obj.position.distanceTo(target.position)<.0008){obj.position.copy(target.position);obj.quaternion.copy(target.quaternion);obj.userData.dragTarget=null;}}
  });
  renderer.render(scene,camera);} animate(); $('loading').style.display='none';
-function placeOnBracelet(n){const scale=1;return Array.from({length:n},(_,i)=>{const a=i/n*Math.PI*2-Math.PI/2;return {id:`basic-${i%palette.length}`,family:'Basic Pearl',finish:'pearl',type:'pearl',color:palette[i%palette.length],scale,x:Math.cos(a)*braceletRadius,y:Math.sin(a)*braceletRadius,z:0};});}
+function placeOnBracelet(n){const scale=selectedRoundSize/8;return Array.from({length:n},(_,i)=>{const a=i/n*Math.PI*2-Math.PI/2;return {id:`basic-${i%palette.length}`,family:'Basic Pearl',finish:'pearl',type:'pearl',color:palette[i%palette.length],sizeMm:selectedRoundSize,scale,x:Math.cos(a)*braceletRadius,y:Math.sin(a)*braceletRadius,z:0};});}
 drawCord(); beads=placeOnBracelet(24); renderBeads();
 // Premium catalog: every swatch is a textured material preset, not just a flat color.
 function renderLibrary(){
@@ -346,7 +348,8 @@ function addPresetToBracelet(preset,angle,sourceCard){
  }
  snapshot();
  const a=Number.isFinite(angle)?angle:(-Math.PI/2+beads.length*.42);
- const spot={x:Math.cos(a)*braceletRadius,y:Math.sin(a)*braceletRadius,z:0,scale:scaleForCount(beads.length+1)};
+ const sizeMm=isRoundBead(preset)?selectedRoundSize:undefined;
+  const spot={x:Math.cos(a)*braceletRadius,y:Math.sin(a)*braceletRadius,z:0,scale:sizeMm?sizeMm/8:1,...(sizeMm?{sizeMm}:{})};
  const added={...preset,...spot};
  beads.push(added);
  selectedIndex=beads.length-1;fitBraceletRadius();
@@ -391,7 +394,8 @@ function reflowBracelet(movingIndex,wantedAngle){
  moving.y=Math.sin(wantedAngle)*braceletRadius;
  moving.z=0;
  beads.sort((a,b)=>Math.atan2(a.y,a.x)-Math.atan2(b.y,b.x));
- const radius=n===1?.36:Math.max(braceletRadius,.68/(2*Math.sin(Math.PI/n))*.99);
+ const maxDiameter=Math.max(...beads.map(b=>.68*(b.scale||1)));
+  const radius=n===1?maxDiameter/2:Math.max(braceletRadius,maxDiameter/(2*Math.sin(Math.PI/n))*.99);
  braceletRadius=radius;
  const anchor=Math.atan2(beads[0].y,beads[0].x);
  beads.forEach((b,i)=>{
@@ -408,8 +412,8 @@ function reflowBracelet(movingIndex,wantedAngle){
 }
 
 function snapToBracelet(p,targetCount=beads.length+1){
- const a=Math.atan2(p.y,p.x),scale=scaleForCount(targetCount);
- return {x:Math.cos(a)*braceletRadius,y:Math.sin(a)*braceletRadius,z:0,scale};
+ const a=Math.atan2(p.y,p.x),round=['round','pearl'].includes(selectedType),scale=round?selectedRoundSize/8:1;
+ return {x:Math.cos(a)*braceletRadius,y:Math.sin(a)*braceletRadius,z:0,scale,...(round?{sizeMm:selectedRoundSize}:{})};
 }
 function orientBeadObject(obj,b){
  const tangent=new THREE.Vector3(-b.y,b.x,0).normalize();
@@ -493,6 +497,11 @@ $('count').oninput=e=>$('countLabel').textContent=e.target.value;
 $('arrangeBtn').onclick=()=>{snapshot();const n=+$('count').value;beads=placeOnBracelet(n);selectedIndex=-1;renderBeads();};
 $('clearBeadsBtn')?.addEventListener('click',()=>{if(!beads.length)return;if(!confirm('Hapus semua manik dari gelang?'))return;snapshot();beads=[];selectedIndex=-1;renderBeads();});
 $('price').oninput=renderBeads;
+$('roundBeadSize')?.addEventListener('change',e=>{
+ selectedRoundSize=Number(e.target.value)||8;
+ beads.forEach(b=>{if(isRoundBead(b)){b.sizeMm=selectedRoundSize;b.scale=selectedRoundSize/8;}});
+ renderBeads();
+});
 $('undoBtn').onclick=()=>{if(!undoStack.length)return;redoStack.push(JSON.stringify(beads));restore(undoStack.pop());};
 $('redoBtn').onclick=()=>{if(!redoStack.length)return;undoStack.push(JSON.stringify(beads));restore(redoStack.pop());};
 $('saveBtn').onclick=()=>{try{localStorage.setItem('beadcraft4',JSON.stringify({beads,size:$('size').value,count:$('count').value}));$('saveBtn').textContent='Tersimpan ✓';}catch(err){$('saveBtn').textContent='Penyimpanan penuh';}setTimeout(()=>$('saveBtn').textContent='Simpan',1800);};
