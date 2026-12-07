@@ -32,7 +32,7 @@ let braceletRadius=2.55, baseBraceletRadius=2.55, dragState=null, dragTemplate=n
 const scene = new THREE.Scene(); scene.background = new THREE.Color('#fbf1f6');
 const camera = new THREE.PerspectiveCamera(42,1,.1,100); camera.position.set(0,0,10.5);
 const renderer = new THREE.WebGLRenderer({antialias:true,preserveDrawingBuffer:true});
-renderer.setPixelRatio(Math.min(devicePixelRatio,2)); renderer.outputColorSpace=THREE.SRGBColorSpace; renderer.toneMapping=THREE.ACESFilmicToneMapping; renderer.toneMappingExposure=1.12; renderer.shadowMap.enabled=true; $('stage').appendChild(renderer.domElement);
+renderer.setPixelRatio(Math.min(devicePixelRatio,2)); renderer.domElement.style.touchAction='none'; renderer.outputColorSpace=THREE.SRGBColorSpace; renderer.toneMapping=THREE.ACESFilmicToneMapping; renderer.toneMappingExposure=1.12; renderer.shadowMap.enabled=true; $('stage').appendChild(renderer.domElement);
 // Soft studio reflections give polished beads realistic highlights and depth.
 const pmrem=new THREE.PMREMGenerator(renderer); const studio=new RoomEnvironment(); scene.environment=pmrem.fromScene(studio).texture; studio.dispose(); pmrem.dispose();
 scene.add(new THREE.HemisphereLight(0xffffff,0xd9b6c8,2));
