@@ -296,22 +296,19 @@ function pointOnWorkPlane(e){screenRay(e);const p=new THREE.Vector3();return ray
 // Keep every newly placed or moved bead exactly on the bracelet's circular string path.
 function angleDistance(a,b){return Math.abs(Math.atan2(Math.sin(a-b),Math.cos(a-b)));}
 function reflowBracelet(movingIndex,wantedAngle){
- // Reserve one slot for the dragged bead, then redistribute its neighbours evenly.
- // This prevents overlap even when the bracelet is already crowded.
- const n=beads.length;if(!n)return;
- const step=Math.PI*2/n,scale=scaleForCount(n);
- const others=beads.map((b,i)=>({b,i,angle:Math.atan2(b.y,b.x)}))
-  .filter(x=>x.i!==movingIndex)
-  .map(x=>({...x,offset:((x.angle-wantedAngle)%(Math.PI*2)+Math.PI*2)%(Math.PI*2)}))
-  .sort((a,b)=>a.offset-b.offset);
- const moving=beads[movingIndex];
- if(moving){moving.x=Math.cos(wantedAngle)*braceletRadius;moving.y=Math.sin(wantedAngle)*braceletRadius;moving.z=0;moving.scale=scale;}
- others.forEach((item,k)=>{const a=wantedAngle+(k+1)*step;item.b.x=Math.cos(a)*braceletRadius;item.b.y=Math.sin(a)*braceletRadius;item.b.z=0;item.b.scale=scale;});
- // Animate every bead toward its new slot instead of teleporting the whole bracelet.
- beads.forEach((b,i)=>{
-  const obj=group.children.find(o=>o.userData.index===i);
-  if(obj){const target=new THREE.Object3D();orientBeadObject(target,b);obj.userData.dragTarget={position:new THREE.Vector3(b.x,b.y,0),quaternion:target.quaternion.clone()};obj.scale.setScalar(scale);}
- });
+ // Pindahkan hanya manik yang sedang diseret. Manik lain tetap di slotnya,
+ // sehingga gelang tidak ikut berputar atau seluruh susunannya bergeser.
+ const moving=beads[movingIndex];if(!moving)return;
+ moving.x=Math.cos(wantedAngle)*braceletRadius;
+ moving.y=Math.sin(wantedAngle)*braceletRadius;
+ moving.z=0;
+ moving.scale=scaleForCount(beads.length);
+ const obj=group.children.find(o=>o.userData.index===movingIndex);
+ if(obj){
+  const target=new THREE.Object3D();orientBeadObject(target,moving);
+  obj.userData.dragTarget={position:new THREE.Vector3(moving.x,moving.y,0),quaternion:target.quaternion.clone()};
+  obj.scale.setScalar(moving.scale);
+ }
 }
 function snapToBracelet(p,targetCount=beads.length+1){
  const a=Math.atan2(p.y,p.x),scale=scaleForCount(targetCount);
