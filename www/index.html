@@ -20,10 +20,8 @@
 <p class="muted">Impor foto manik sendiri. Semua gambar akan tersimpan di bagian ini agar mudah dipilih dan ditambahkan ke gelang.</p>
 <div class="import-beads-tools"><label class="import-button" for="beadImageLibraryInput">＋ Impor gambar manik</label><input type="file" id="beadImageLibraryInput" accept="image/*" multiple><span id="importBeadStatus">Belum ada gambar</span></div>
 <div id="importedBeadLibrary" class="imported-bead-library"><p class="muted">Gambar manik yang kamu impor akan muncul di sini.</p></div>
-<h2>Bentuk dasar</h2><div class="types" id="types"></div>
-<h2>Warna</h2><div class="swatches" id="swatches"></div><div class="custom-row"><input type="color" id="customColor" value="#f4a9c8"><button id="applyColor">Pakai warna</button></div>
-<p class="muted">Cara pakai: tahan jenis manik lalu geser ke area 3D. Geser manik yang sudah ada untuk memindahkannya.</p>
-
+<!-- Kompatibilitas internal: elemen lama disembunyikan, bukan dipakai sebagai menu UI. -->
+<div id="types" hidden></div><div id="swatches" hidden></div><input type="color" id="customColor" value="#f4a9c8" hidden><button id="applyColor" hidden>Pakai warna</button>
 </div>
 <div id="design" class="panel">
 <h2>Ukuran manik bulat</h2><label for="roundBeadSize">Diameter manik <b>4–12 mm</b></label><select id="roundBeadSize" class="size-select"><option value="4">4 mm</option><option value="5">5 mm</option><option value="6">6 mm</option><option value="7">7 mm</option><option value="8" selected>8 mm</option><option value="9">9 mm</option><option value="10">10 mm</option><option value="11">11 mm</option><option value="12">12 mm</option></select><p class="muted">Berlaku untuk manik bulat dan mutiara. Perubahan ukuran diterapkan pada semua manik bulat di gelang.</p>
