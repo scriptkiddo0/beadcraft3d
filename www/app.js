@@ -293,7 +293,7 @@ function fitBraceletRadius(){
  camera.position.set(0,0,viewDistance);camera.lookAt(0,0,0);
 }
 function isRoundBead(b){return ['round','pearl'].includes(b.type);}
-function updateBeadScales(){beads.forEach(b=>{if(isRoundBead(b)){b.sizeMm=Number(b.sizeMm)||8;b.scale=b.sizeMm/8;}else{b.scale=1;}});}
+function updateBeadScales(){beads.forEach(b=>{b.sizeMm=Number(b.sizeMm)||8;b.scale=b.sizeMm/8;});}
 function renderBeads(){
  updateBeadScales();fitBraceletRadius();
  drawCord();
@@ -353,7 +353,7 @@ function renderLibrary(){
  const host=$('beadLibrary'); if(!host)return;
  const q=($('beadSearch')?.value||'').toLowerCase(), f=$('beadFilter')?.value||'all';
  host.innerHTML=beadCatalog.filter(b=>(f==='all'||b.category===f)&&(!q||(b.name+' '+b.family+' '+b.finish).toLowerCase().includes(q))).map(b=>
- `<button class="bead-card" data-bead-id="${b.id}" type="button"><img class="bead-catalog-preview" src="${catalogPreview(b)}" alt="${b.family} ${b.color}"><b>${b.family}</b><small>${b.name.replace(b.family,'').trim()} · 3D</small></button>`
+ `<div class="bead-card" data-bead-id="${b.id}"><button class="bead-card-add" data-add-bead type="button"><img class="bead-catalog-preview" src="${catalogPreview(b)}" alt="${b.family} ${b.color}"><b>${b.family}</b><small>${b.name.replace(b.family,'').trim()} · 3D</small></button><label class="bead-size-label">Ukuran <select class="bead-size-select" data-size-mm aria-label="Ukuran ${b.family}" onpointerdown="event.stopPropagation()">${[4,5,6,7,8,9,10,11,12].map(mm=>`<option value="${mm}" ${mm===8?'selected':''}>${mm} mm</option>`).join('')}</select></label></div>`
  ).join('');
 }
 renderLibrary();
@@ -397,7 +397,8 @@ $('importedBeadLibrary')?.addEventListener('click',e=>{
 function presetForCard(card){
  const preset=beadCatalog.find(b=>b.id===Number(card?.dataset.beadId));if(!preset)return null;
  const shape=preset.type||'round';
- return {...preset,type:shape};
+ const sizeMm=Number(card.querySelector('[data-size-mm]')?.value)||8;
+ return {...preset,type:shape,sizeMm,scale:sizeMm/8};
 }
 function addPresetToBracelet(preset,angle,sourceCard){
  if(!preset)return;
@@ -412,8 +413,8 @@ function addPresetToBracelet(preset,angle,sourceCard){
  }
  snapshot();
  const a=Number.isFinite(angle)?angle:(-Math.PI/2+beads.length*.42);
- const sizeMm=isRoundBead(preset)?selectedRoundSize:undefined;
-  const spot={x:Math.cos(a)*braceletRadius,y:Math.sin(a)*braceletRadius,z:0,scale:sizeMm?sizeMm/8:1,...(sizeMm?{sizeMm}:{})};
+ const sizeMm=Number(preset.sizeMm)||8;
+ const spot={x:Math.cos(a)*braceletRadius,y:Math.sin(a)*braceletRadius,z:0,scale:sizeMm/8,sizeMm};
  const added={...preset,...spot};
  beads.push(added);
  selectedIndex=beads.length-1;fitBraceletRadius();
@@ -435,9 +436,10 @@ function importedPreset(card){
  return {id:'imported-'+Number(card.dataset.importedBeadId),family:'Imported Image',finish:'image',type:'image',color:'#ffffff',name:b.name,imageData:b.imageData};
 }
 document.querySelectorAll('#beadLibrary, #importedBeadLibrary').forEach(host=>host.addEventListener('pointerdown',e=>{
- if(e.target.closest('[data-remove-imported]'))return;
+ if(e.target.closest('[data-remove-imported]')||e.target.closest('[data-size-mm]'))return;
  const imported=e.target.closest('[data-imported-bead-id]');
  const card=e.target.closest('[data-bead-id]');
+ if(card&&!e.target.closest('[data-add-bead]'))return;
  const preset=imported?importedPreset(imported):presetForCard(card);
  if(!preset)return;
  dragTemplate=preset.type;window.dragBeadPreset=preset;dragCard=card||imported;
@@ -562,11 +564,7 @@ $('count').oninput=e=>$('countLabel').textContent=e.target.value;
 $('arrangeBtn').onclick=()=>{snapshot();const n=+$('count').value;beads=placeOnBracelet(n);selectedIndex=-1;renderBeads();};
 $('clearBeadsBtn')?.addEventListener('click',()=>{if(!beads.length)return;if(!confirm('Hapus semua manik dari gelang?'))return;snapshot();beads=[];selectedIndex=-1;renderBeads();});
 $('price').oninput=renderBeads;
-$('roundBeadSize')?.addEventListener('change',e=>{
- selectedRoundSize=Number(e.target.value)||8;
- beads.forEach(b=>{if(isRoundBead(b)){b.sizeMm=selectedRoundSize;b.scale=selectedRoundSize/8;}});
- renderBeads();
-});
+
 $('undoBtn').onclick=()=>{if(!undoStack.length)return;redoStack.push(JSON.stringify(beads));restore(undoStack.pop());};
 $('redoBtn').onclick=()=>{if(!redoStack.length)return;undoStack.push(JSON.stringify(beads));restore(redoStack.pop());};
 $('saveBtn').onclick=()=>{try{localStorage.setItem('beadcraft4',JSON.stringify({beads,size:$('size').value,count:$('count').value}));$('saveBtn').textContent='Tersimpan ✓';}catch(err){$('saveBtn').textContent='Penyimpanan penuh';}setTimeout(()=>$('saveBtn').textContent='Simpan',1800);};
