@@ -392,19 +392,36 @@ function finishPaletteDrag(e){
 window.addEventListener('pointerup',finishPaletteDrag);
 window.addEventListener('pointercancel',finishPaletteDrag);
 
-// Drag existing beads freely. Drop on the trash target to delete.
+// Drag existing beads: use pointer capture on the canvas and listen on window
+// so touch/mouse movement continues even when the pointer leaves the bead itself.
 renderer.domElement.addEventListener('pointerdown',e=>{
- if(dragTemplate)return;
- const i=hitBead(e); if(i<0)return;
+ if(dragTemplate || !beads.length)return;
+ let i=hitBead(e);
+ // Raycasting can miss the thin edge of a bead on some mobile screens.
+ // Fall back to the nearest projected bead, but only within its visible hit area.
+ if(i<0){
+  const rect=renderer.domElement.getBoundingClientRect();
+  let nearest=Infinity,nearestIndex=-1;
+  group.children.forEach((obj,index)=>{
+   const v=obj.position.clone().project(camera);
+   const sx=rect.left+(v.x+1)*rect.width/2;
+   const sy=rect.top+(1-v.y)*rect.height/2;
+   const d=Math.hypot(e.clientX-sx,e.clientY-sy);
+   if(d<nearest){nearest=d;nearestIndex=index;}
+  });
+  if(nearest<=46)i=nearestIndex;
+ }
+ if(i<0)return;
  const p=pointOnWorkPlane(e); if(!p)return;
  selectedIndex=i; selectedType=beads[i].type; selectedColor=beads[i].color;
  dragState={index:i,offsetX:beads[i].x-p.x,offsetY:beads[i].y-p.y,pointerId:e.pointerId,moved:false};
-  renderer.domElement.setPointerCapture(e.pointerId); renderBeads(); e.preventDefault();
+ try{renderer.domElement.setPointerCapture(e.pointerId);}catch{}
+ e.preventDefault();
 });
-renderer.domElement.addEventListener('pointermove',e=>{
+window.addEventListener('pointermove',e=>{
  if(!dragState||e.pointerId!==dragState.pointerId)return;
  const p=pointOnWorkPlane(e); if(!p)return;
- const b=beads[dragState.index]; if(!b)return;
+ if(!beads[dragState.index])return;
  if(!dragState.moved){snapshot();dragState.moved=true;}
  reflowBracelet(dragState.index,Math.atan2(p.y+dragState.offsetY,p.x+dragState.offsetX));
  const trash=$('trashDrop');if(trash){const r=trash.getBoundingClientRect();trash.classList.toggle('ready',e.clientX>=r.left&&e.clientX<=r.right&&e.clientY>=r.top&&e.clientY<=r.bottom);}
@@ -412,12 +429,13 @@ renderer.domElement.addEventListener('pointermove',e=>{
 function finishBeadDrag(e){
  if(!dragState||e.pointerId!==dragState.pointerId)return;
  const trash=$('trashDrop');let remove=false;
- if(trash){const r=trash.getBoundingClientRect();remove=e.clientX>=r.left&&e.clientX<=r.right&&e.clientY>=r.top&&e.clientY<=r.bottom;trash.classList.remove('ready');}
- if(remove){beads.splice(dragState.index,1);selectedIndex=-1;}else{selectedIndex=dragState.index;}
+ if(trash){const r=trash.getBoundingClientRect();remove=e.type==='pointerup'&&e.clientX>=r.left&&e.clientX<=r.right&&e.clientY>=r.top&&e.clientY<=r.bottom;trash.classList.remove('ready');}
+ if(remove){beads.splice(dragState.index,1);selectedIndex=-1;}
+ else selectedIndex=dragState.index;
  dragState=null;renderBeads();
 }
-renderer.domElement.addEventListener('pointerup',finishBeadDrag);
-renderer.domElement.addEventListener('pointercancel',finishBeadDrag);
+window.addEventListener('pointerup',finishBeadDrag);
+window.addEventListener('pointercancel',finishBeadDrag);
 
 $('swatches').innerHTML=palette.map(c=>`<button class="swatch" data-color="${c}" style="background:${c}"></button>`).join('');
 $('swatches').addEventListener('click',e=>{const b=e.target.closest('[data-color]');if(!b)return;selectedColor=b.dataset.color;document.querySelectorAll('.swatch').forEach(x=>x.classList.toggle('selected',x===b));});
