@@ -475,8 +475,11 @@ function reflowBracelet(movingIndex,wantedAngle){
  moving.x=Math.cos(wantedAngle)*braceletRadius;
  moving.y=Math.sin(wantedAngle)*braceletRadius;moving.z=0;
  beads.sort((a,b)=>Math.atan2(a.y,a.x)-Math.atan2(b.y,b.x));
- const anchorIndex=beads.indexOf(moving);
- layoutBeads(anchorIndex,wantedAngle);
+ // Kunci gelang pada sudut bead pertama setelah pengurutan.
+ // Jangan jadikan bead yang sedang diseret sebagai poros, karena itu membuat
+ // seluruh gelang tampak berputar mengikuti jari.
+ const anchorAngle=Math.atan2(beads[0].y,beads[0].x);
+ layoutBeads(0,anchorAngle);
  beads.forEach(b=>{
   const obj=group.children.find(o=>o.userData.beadRef===b);
   if(obj){
@@ -485,7 +488,7 @@ function reflowBracelet(movingIndex,wantedAngle){
   }
  });
  group.children.forEach(obj=>{const idx=beads.indexOf(obj.userData.beadRef);if(idx>=0)obj.userData.index=idx;});
- selectedIndex=anchorIndex;
+ selectedIndex=beads.indexOf(moving);
 }
 
 function snapToBracelet(p,targetCount=beads.length+1){
