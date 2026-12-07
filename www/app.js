@@ -287,7 +287,7 @@ document.querySelectorAll('#beadLibrary, #importedBeadLibrary').forEach(host=>ho
  const preset=imported?importedPreset(imported):presetForCard(card);
  if(!preset)return;
  dragTemplate=preset.type;window.dragBeadPreset=preset;dragCard=card||imported;
- dragCard.classList.add('dragging');dragMoved=false;dragPointerId=e.pointerId;dragStart={x:e.clientX,y:e.clientY};try{dragCard.setPointerCapture(e.pointerId);}catch{}controls.enabled=false;
+ dragCard.classList.add('dragging');dragMoved=false;dragPointerId=e.pointerId;dragStart={x:e.clientX,y:e.clientY};try{dragCard.setPointerCapture(e.pointerId);}catch{}
 }));
 
 function restore(json){beads=JSON.parse(json);selectedIndex=-1;renderBeads();}
@@ -367,7 +367,7 @@ function finishBeadDrag(e){
  const trash=$('trashDrop');let remove=false;
  if(trash){const r=trash.getBoundingClientRect();remove=e.clientX>=r.left&&e.clientX<=r.right&&e.clientY>=r.top&&e.clientY<=r.bottom;trash.classList.remove('ready');}
  if(remove){beads.splice(dragState.index,1);selectedIndex=-1;}else{selectedIndex=dragState.index;}
- dragState=null;controls.enabled=true;renderBeads();
+ dragState=null;renderBeads();
 }
 renderer.domElement.addEventListener('pointerup',finishBeadDrag);
 renderer.domElement.addEventListener('pointercancel',finishBeadDrag);
@@ -385,8 +385,8 @@ $('redoBtn').onclick=()=>{if(!redoStack.length)return;undoStack.push(JSON.string
 $('saveBtn').onclick=()=>{try{localStorage.setItem('beadcraft4',JSON.stringify({beads,size:$('size').value,count:$('count').value}));$('saveBtn').textContent='Tersimpan ✓';}catch(err){$('saveBtn').textContent='Penyimpanan penuh';}setTimeout(()=>$('saveBtn').textContent='Simpan',1800);};
 $('loadBtn').onclick=()=>{const d=localStorage.getItem('beadcraft4');if(d){const x=JSON.parse(d);beads=x.beads;$('size').value=x.size;$('sizeLabel').textContent=x.size+' cm';$('count').value=x.count;$('countLabel').textContent=x.count;braceletRadius=2.55*(+x.size/17);beads.forEach(b=>{const a=Math.atan2(b.y,b.x);b.x=Math.cos(a)*braceletRadius;b.y=Math.sin(a)*braceletRadius;});drawCord();selectedIndex=-1;renderBeads();}};
 $('pngBtn').onclick=()=>{renderer.render(scene,camera);const a=document.createElement('a');a.download='beadcraft4-design.png';a.href=renderer.domElement.toDataURL('image/png');a.click();};
-$('zoomIn').onclick=()=>{camera.position.z=Math.max(7,camera.position.z*.88);controls.update();};
-$('zoomOut').onclick=()=>{camera.position.z=Math.min(15,camera.position.z/0.88);controls.update();};
+$('zoomIn').onclick=()=>{camera.position.z=Math.max(7,camera.position.z*.88);};
+$('zoomOut').onclick=()=>{camera.position.z=Math.min(15,camera.position.z/0.88);};
 $('resetView').onclick=()=>{camera.position.set(0,0,10.5);camera.lookAt(0,0,0);};
 $('beadTextureInput')?.addEventListener('change',e=>{const file=e.target.files?.[0];if(!file)return;if(selectedIndex<0){$('beadTextureInput').value='';return;}const reader=new FileReader();reader.onload=()=>{const img=new Image();img.onload=()=>{const c=document.createElement('canvas'),ctx=c.getContext('2d');c.width=256;c.height=256;ctx.drawImage(img,0,0,256,256);snapshot();beads[selectedIndex].imageData=c.toDataURL('image/jpeg',.76);renderBeads();$('beadTextureInput').value='';};img.src=reader.result;};reader.readAsDataURL(file);});
 $('imageInput').onchange=e=>{const f=e.target.files[0];if(!f)return;const img=new Image();img.onload=()=>{const c=document.createElement('canvas'),ctx=c.getContext('2d');c.width=64;c.height=64;ctx.drawImage(img,0,0,64,64);const data=ctx.getImageData(0,0,64,64).data,n=+$('count').value,colors=[];for(let i=0;i<n;i++){const x=Math.floor(i/n*63),p=(32*64+x)*4;colors.push('#'+[data[p],data[p+1],data[p+2]].map(v=>v.toString(16).padStart(2,'0')).join(''));}snapshot();beads=placeOnBracelet(n).map((b,i)=>({...b,color:colors[i]}));renderBeads();URL.revokeObjectURL(img.src);};img.src=URL.createObjectURL(f);};
