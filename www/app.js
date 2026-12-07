@@ -201,7 +201,7 @@ function beadGeometry(type){
  if(type==='barrel')return new THREE.CylinderGeometry(.28,.28,.42,32,1);
  if(type==='disc')return new THREE.CylinderGeometry(.34,.34,.17,40,1);
  if(type==='cube')return new THREE.BoxGeometry(.48,.48,.48,2,2,2);
- if(type==='spacer'){const g=new THREE.TorusGeometry(.23,.12,16,32);g.scale(1,.78,1);return g;}
+ if(type==='spacer'){\n  // Washer spacer: lubang tetap searah senar, dan profil torus dibuat simetris\n  // agar yang terlihat dari kamera hanya sisi/ketebalannya, bukan muka yang berputar.\n  return new THREE.TorusGeometry(.25,.065,12,48);\n }
  if(type==='barrel')return new THREE.CylinderGeometry(.27,.27,.42,32,1);
  if(type==='disc')return new THREE.CylinderGeometry(.34,.34,.18,40);
  // Round beads are full smooth spheres (no visible side profile or oversized bore).
