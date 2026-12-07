@@ -138,3 +138,7 @@ body>header #saveBtn{flex:0 0 auto}
 .bead-thumb[data-finish="glass"]{box-shadow:inset 0 0 12px #fff9,0 3px 7px #8c786333}
 .bead-card{min-height:112px}
 .bead-card .bead-thumb{margin:2px 0 3px}
+
+/* Katalog menampilkan render asli dari mesh 3D yang sama dengan live view */
+.bead-catalog-preview{display:block;width:88px;height:88px;object-fit:contain;border-radius:12px;background:radial-gradient(circle,#fff 0%,#fff8fc 72%,#f4f8ff 100%);margin:0 auto 3px;image-rendering:auto}
+.bead-card{gap:5px}
