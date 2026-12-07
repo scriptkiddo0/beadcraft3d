@@ -20,7 +20,7 @@ const families=[
 ];
 const beadCatalog=families.flatMap((f,fi)=>f[3].map((color,i)=>({id:fi*10+i,category:f[0],family:f[1],type:f[2],color,name:`${f[1]} ${String(i+1).padStart(2,'0')}`,finish:f[0]})));
 const types = [['round','●','Bulat'],['pearl','◉','Mutiara'],['cube','▣','Kubus'],['heart','♥','Hati'],['star','★','Bintang'],['flower','✿','Bunga'],['spacer','⊙','Spacer'],['crystal','◇','Kristal']];
-let selectedType='round', selectedColor=palette[0], selectedIndex=-1, beads=[], undoStack=[], redoStack=[];
+let selectedType='round', selectedColor=palette[0], selectedIndex=-1, beads=[], undoStack=[], redoStack=[];\nlet importedBeadImages=[];
 let braceletRadius=2.55, dragState=null, dragTemplate=null, dragMoved=false, dragPointerId=null, dragStart=null, dragCard=null;
 
 const scene = new THREE.Scene(); scene.background = new THREE.Color('#fbf1f6');
@@ -252,7 +252,7 @@ function addPresetToBracelet(preset,angle){
 $('beadLibrary')?.addEventListener('pointerdown',e=>{
  const card=e.target.closest('[data-bead-id]');if(!card)return;
  const preset=presetForCard(card);if(!preset)return;
- dragTemplate=preset.type;window.dragBeadPreset=preset;dragCard=card;
+ dragTemplate=preset.type;window.dragBeadPreset=preset;dragCard=card||imported;
  card.classList.add('dragging');dragMoved=false;dragPointerId=e.pointerId;dragStart={x:e.clientX,y:e.clientY};
 });
 
