@@ -149,3 +149,5 @@ body>header #saveBtn{flex:0 0 auto}
 .bead-card-add:active{transform:scale(.98);background:transparent}
 .bead-size-label{width:100%;display:flex;align-items:center;justify-content:center;gap:5px;margin:2px 0 0;font-size:9px;color:var(--muted)}
 .bead-size-select{width:100%;min-width:0;padding:6px 3px;border:1px solid var(--line);border-radius:4px;background:#fff;color:var(--ink);font:700 10px 'Nunito',sans-serif;text-align:center}
+
+.catalog-source-tabs{display:flex;gap:8px;margin:4px 0 12px}.catalog-source-tab{flex:1;padding:11px;border-radius:12px;background:#fff7fb;color:#9a85a0;border:1px solid #f0dfea;font-weight:800}.catalog-source-tab.active{background:linear-gradient(120deg,#f5d6e7,#e1f1fb);color:#765b79;border-color:#e6c5dc}
