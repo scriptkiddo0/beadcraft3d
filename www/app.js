@@ -236,9 +236,9 @@ function fitBraceletRadius(){
  const viewDistance=Math.max(10.5,braceletRadius*3.55);
  camera.position.set(0,0,viewDistance);camera.lookAt(0,0,0);
 }
-function updateBeadScales(){beads.forEach(b=>{b.scale=b.scale||1;});}
+function updateBeadScales(){beads.forEach(b=>{b.scale=1;});}
 function renderBeads(){
- fitBraceletRadius();updateBeadScales();
+ updateBeadScales();fitBraceletRadius();
  drawCord();
  while(group.children.length){const o=group.children.pop();o.traverse(n=>{if(n.geometry)n.geometry.dispose();if(n.material){if(Array.isArray(n.material))n.material.forEach(m=>m.dispose());else n.material.dispose();}});}
  beads.forEach((b,i)=>group.add(makeMesh(b,i)));
