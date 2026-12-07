@@ -484,7 +484,14 @@ function reflowBracelet(movingIndex,wantedAngle){
   const obj=group.children.find(o=>o.userData.beadRef===b);
   if(obj){
    const target=new THREE.Object3D();orientBeadObject(target,b);
-   obj.userData.dragTarget={position:new THREE.Vector3(b.x,b.y,b.z),quaternion:target.quaternion.clone()};
+   if(b===moving){
+    // Manik yang sedang dipegang mengikuti jari secara langsung, tanpa easing tertinggal.
+    obj.position.set(b.x,b.y,b.z);
+    obj.quaternion.copy(target.quaternion);
+    obj.userData.dragTarget=null;
+   }else{
+    obj.userData.dragTarget={position:new THREE.Vector3(b.x,b.y,b.z),quaternion:target.quaternion.clone()};
+   }
   }
  });
  group.children.forEach(obj=>{const idx=beads.indexOf(obj.userData.beadRef);if(idx>=0)obj.userData.index=idx;});
@@ -528,25 +535,23 @@ window.addEventListener('pointercancel',finishPaletteDrag);
 // so touch/mouse movement continues even when the pointer leaves the bead itself.
 renderer.domElement.addEventListener('pointerdown',e=>{
  if(dragTemplate || !beads.length)return;
- let i=hitBead(e);
- // Raycasting can miss the thin edge of a bead on some mobile screens.
- // Fall back to the nearest projected bead, but only within its visible hit area.
- if(i<0){
-  const rect=renderer.domElement.getBoundingClientRect();
-  let nearest=Infinity,nearestIndex=-1;
-  group.children.forEach((obj,index)=>{
-   const v=obj.position.clone().project(camera);
-   const sx=rect.left+(v.x+1)*rect.width/2;
-   const sy=rect.top+(1-v.y)*rect.height/2;
-   const d=Math.hypot(e.clientX-sx,e.clientY-sy);
-   if(d<nearest){nearest=d;nearestIndex=index;}
-  });
-  if(nearest<=46)i=nearestIndex;
- }
+ // Gunakan posisi visual terdekat sebagai hit-test utama. Pada layar sentuh,
+ // raycast sering memilih sisi/bagian dalam mesh sehingga drag gagal dimulai.
+ const rect=renderer.domElement.getBoundingClientRect();
+ let nearest=Infinity,i=-1;
+ group.children.forEach((obj,index)=>{
+  const v=obj.position.clone().project(camera);
+  const sx=rect.left+(v.x+1)*rect.width/2;
+  const sy=rect.top+(1-v.y)*rect.height/2;
+  const d=Math.hypot(e.clientX-sx,e.clientY-sy);
+  const hitRadius=Math.max(30,Math.min(64,34*(obj.scale.x||1)));
+  if(d<=hitRadius&&d<nearest){nearest=d;i=index;}
+ });
  if(i<0)return;
  const p=pointOnWorkPlane(e); if(!p)return;
  selectedIndex=i; selectedType=beads[i].type; selectedColor=beads[i].color;
  dragState={index:i,bead:beads[i],offsetX:beads[i].x-p.x,offsetY:beads[i].y-p.y,pointerId:e.pointerId,moved:false};
+ renderer.domElement.style.cursor='grabbing';
  try{renderer.domElement.setPointerCapture(e.pointerId);}catch{}
  e.preventDefault();
 });
@@ -565,7 +570,7 @@ function finishBeadDrag(e){
  if(trash){const r=trash.getBoundingClientRect();remove=e.type==='pointerup'&&e.clientX>=r.left&&e.clientX<=r.right&&e.clientY>=r.top&&e.clientY<=r.bottom;trash.classList.remove('ready');}
  if(remove){const idx=beads.indexOf(movedBead);if(idx>=0)beads.splice(idx,1);selectedIndex=-1;}
  else selectedIndex=beads.indexOf(movedBead);
- dragState=null;renderBeads();
+ dragState=null;renderer.domElement.style.cursor='grab';renderBeads();
 }
 window.addEventListener('pointerup',finishBeadDrag);
 window.addEventListener('pointercancel',finishBeadDrag);
