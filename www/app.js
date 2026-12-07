@@ -246,10 +246,11 @@ function beadRoll(b){
  return b.roll;
 }
 function makeMesh(b,i){
- // Disc Spacer memakai profil washer seperti Metal Spacer, bukan cakram pipih.
- const isDiscSpacer=b.type==='disc'&&/spacer/i.test(b.family||'');
- const geometryType=isDiscSpacer?'spacer':b.type;
- const special=['cube','heart','star','flower','crystal'].includes(b.type)||isDiscSpacer;
+ // Semua varian spacer (termasuk Barrel Spacer dan Disc Spacer) memakai
+ // geometri washer yang sama agar profil sampingnya konsisten di semua posisi.
+ const isSpacerAccessory=/spacer/i.test(b.family||'')||b.type==='spacer';
+ const geometryType=isSpacerAccessory?'spacer':b.type;
+ const special=['cube','heart','star','flower','crystal'].includes(b.type)||isSpacerAccessory;
  const g=new THREE.Group();
  if(b.imageData){
   // Gambar impor ditampilkan sebagai bidang 2D dengan alpha PNG, bukan dibungkus bola.
