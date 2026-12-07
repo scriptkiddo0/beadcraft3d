@@ -315,7 +315,7 @@ document.querySelectorAll('#beadLibrary, #importedBeadLibrary').forEach(host=>ho
  const preset=imported?importedPreset(imported):presetForCard(card);
  if(!preset)return;
  dragTemplate=preset.type;window.dragBeadPreset=preset;dragCard=card||imported;
- dragCard.classList.add('dragging');dragMoved=false;dragPointerId=e.pointerId;dragStart={x:e.clientX,y:e.clientY};try{// Jangan capture pointer pada kartu: browser tetap boleh scroll vertikal.}catch{}
+ dragCard.classList.add('dragging');dragMoved=false;dragPointerId=e.pointerId;dragStart={x:e.clientX,y:e.clientY}; // Jangan capture pointer pada kartu agar browser tetap bisa scroll vertikal.
 }));
 
 function restore(json){beads=JSON.parse(json);selectedIndex=-1;renderBeads();}
