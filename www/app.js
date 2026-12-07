@@ -347,19 +347,19 @@ function pointOnWorkPlane(e){screenRay(e);const p=new THREE.Vector3();return ray
 function angleDistance(a,b){return Math.abs(Math.atan2(Math.sin(a-b),Math.cos(a-b)));}
 function reflowBracelet(movingIndex,wantedAngle){
  const n=beads.length;if(!n||!beads[movingIndex])return;
- // Bead yang digeser menjadi patokan; semua bead lain mengikuti rapat dengan jarak seragam.
- const spacing=Math.PI*2/n;
- for(let i=0;i<n;i++){
-  const a=wantedAngle+(i-movingIndex)*spacing;
-  const b=beads[i];
-  b.x=Math.cos(a)*braceletRadius;b.y=Math.sin(a)*braceletRadius;b.z=0;
-  const obj=group.children.find(o=>o.userData.index===i);
-  if(obj){
-   const target=new THREE.Object3D();orientBeadObject(target,b);
-   obj.userData.dragTarget={position:new THREE.Vector3(b.x,b.y,b.z),quaternion:target.quaternion.clone()};
-  }
+ // Hanya manik yang disentuh yang bergerak. Manik lain tetap di tempatnya,
+ // sehingga gelang tidak ikut berputar saat satu manik dipindahkan.
+ const b=beads[movingIndex];
+ b.x=Math.cos(wantedAngle)*braceletRadius;
+ b.y=Math.sin(wantedAngle)*braceletRadius;
+ b.z=0;
+ const obj=group.children.find(o=>o.userData.index===movingIndex);
+ if(obj){
+  const target=new THREE.Object3D();orientBeadObject(target,b);
+  obj.userData.dragTarget={position:new THREE.Vector3(b.x,b.y,b.z),quaternion:target.quaternion.clone()};
  }
 }
+
 function snapToBracelet(p,targetCount=beads.length+1){
  const a=Math.atan2(p.y,p.x),scale=scaleForCount(targetCount);
  return {x:Math.cos(a)*braceletRadius,y:Math.sin(a)*braceletRadius,z:0,scale};
@@ -431,7 +431,12 @@ function finishBeadDrag(e){
  const trash=$('trashDrop');let remove=false;
  if(trash){const r=trash.getBoundingClientRect();remove=e.type==='pointerup'&&e.clientX>=r.left&&e.clientX<=r.right&&e.clientY>=r.top&&e.clientY<=r.bottom;trash.classList.remove('ready');}
  if(remove){beads.splice(dragState.index,1);selectedIndex=-1;}
- else selectedIndex=dragState.index;
+ else {
+  // Setelah dilepas, urutkan ulang berdasarkan posisi sudut agar manik
+  // benar-benar berpindah ke sisi/urutan baru tanpa memutar gelang.
+  beads.sort((a,b)=>Math.atan2(a.y,a.x)-Math.atan2(b.y,b.x));
+  selectedIndex=beads.findIndex(b=>b===beads[dragState.index]);
+ }
  dragState=null;renderBeads();
 }
 window.addEventListener('pointerup',finishBeadDrag);
