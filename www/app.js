@@ -233,8 +233,9 @@ function fitBraceletRadius(){
  const n=beads.length;
  if(!n){braceletRadius=baseBraceletRadius;return;}
  const maxDiameter=Math.max(...beads.map(b=>.68*(b.scale||1)));
- // Jarak pusat dibuat sama dengan diameter manik + celah tipis agar tampak dempet.
- const centerSpacing=maxDiameter+.008;
+ // Pusat manik dibuat sedikit lebih rapat dari diameter nominal agar tidak tampak renggang saat digeser.
+ // Tumpang tindih visual yang sangat kecil mengompensasi bevel/tekstur dan bentuk mesh.
+ const centerSpacing=maxDiameter*.96;
  braceletRadius=n===1?centerSpacing/2:centerSpacing/(2*Math.sin(Math.PI/n));
  // Susun ulang sesuai urutan manik; jumlah berkurang = lingkaran mengecil, bertambah = membesar.
  const anchorIndex=selectedIndex>=0&&selectedIndex<n?selectedIndex:0;
