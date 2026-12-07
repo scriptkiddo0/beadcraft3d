@@ -264,7 +264,8 @@ function makeMesh(b,i){
  }else if(b.type==='round'||b.type==='pearl'||b.type==='crystal'){
   g.quaternion.setFromUnitVectors(new THREE.Vector3(0,1,0),tangent);
  }
- if(b.type==='oval'||b.type==='spacer')g.rotateZ(beadRoll(b));
+ // Spacer tidak di-roll acak: lubang tengahnya tetap sejajar dengan arah senar.
+ if(b.type==='oval')g.rotateZ(beadRoll(b));
  g.userData.index=i;g.userData.beadRef=b;
  if(i===selectedIndex){const ring=new THREE.Mesh(new THREE.TorusGeometry(.43,.025,8,32),new THREE.MeshBasicMaterial({color:'#df78a7'}));g.add(ring);}
  return g;
@@ -485,7 +486,8 @@ function orientBeadObject(obj,b){
  const tangent=new THREE.Vector3(-b.y,b.x,0).normalize();
  if(['cube','heart','star','flower','spacer','barrel','disc','oval'].includes(b.type))obj.quaternion.setFromUnitVectors(new THREE.Vector3(0,0,1),tangent);
  else if(b.type==='round'||b.type==='pearl'||b.type==='crystal')obj.quaternion.setFromUnitVectors(new THREE.Vector3(0,1,0),tangent);
- if(b.type==='oval'||b.type==='spacer')obj.rotateZ(beadRoll(b));
+ // Pertahankan orientasi spacer saat drag/reflow; hanya oval yang memakai roll tersimpan.
+ if(b.type==='oval')obj.rotateZ(beadRoll(b));
 }
 function hitBead(e){screenRay(e);const hits=raycaster.intersectObjects(group.children,true);if(!hits.length)return -1;let o=hits[0].object;while(o.parent&&o.parent!==group)o=o.parent;return Number.isInteger(o.userData.index)?o.userData.index:-1;}
 
