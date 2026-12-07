@@ -230,10 +230,23 @@ function makeMesh(b,i){
 function scaleForCount(n){return 1;}
 // Senar otomatis membesar mengikuti total diameter manik agar tidak saling bertumpuk.
 function fitBraceletRadius(){
- const totalLength=beads.reduce((sum,b)=>sum+.68*(b.scale||1)+.055,0);
- braceletRadius=Math.max(baseBraceletRadius,totalLength/(Math.PI*2));
- beads.forEach(b=>{const a=Math.atan2(b.y??0,b.x??braceletRadius);b.x=Math.cos(a)*braceletRadius;b.y=Math.sin(a)*braceletRadius;b.z=0;});
- const viewDistance=Math.max(10.5,braceletRadius*3.55);
+ const n=beads.length;
+ if(!n){braceletRadius=baseBraceletRadius;return;}
+ const maxDiameter=Math.max(...beads.map(b=>.68*(b.scale||1)));
+ // Jarak pusat dibuat sama dengan diameter manik + celah tipis agar tampak dempet.
+ const centerSpacing=maxDiameter+.008;
+ braceletRadius=n===1?centerSpacing/2:centerSpacing/(2*Math.sin(Math.PI/n));
+ // Susun ulang sesuai urutan manik; jumlah berkurang = lingkaran mengecil, bertambah = membesar.
+ const anchorIndex=selectedIndex>=0&&selectedIndex<n?selectedIndex:0;
+ const anchor=beads[anchorIndex];
+ const anchorAngle=Math.atan2(anchor.y??-1,anchor.x??0);
+ for(let i=0;i<n;i++){
+  const a=anchorAngle+(i-anchorIndex)*Math.PI*2/n;
+  beads[i].x=Math.cos(a)*braceletRadius;
+  beads[i].y=Math.sin(a)*braceletRadius;
+  beads[i].z=0;
+ }
+ const viewDistance=Math.max(3.8,braceletRadius*3.7);
  camera.position.set(0,0,viewDistance);camera.lookAt(0,0,0);
 }
 function updateBeadScales(){beads.forEach(b=>{b.scale=1;});}
@@ -332,52 +345,18 @@ function pointOnWorkPlane(e){screenRay(e);const p=new THREE.Vector3();return ray
 // Keep every newly placed or moved bead exactly on the bracelet's circular string path.
 function angleDistance(a,b){return Math.abs(Math.atan2(Math.sin(a-b),Math.cos(a-b)));}
 function reflowBracelet(movingIndex,wantedAngle){
- // Bead yang sedang di-drag menjadi titik acuan; bead lain terdorong di sepanjang jalur senar.
- const moving=beads[movingIndex];if(!moving)return;
- const count=beads.length;
- const radiusFor=b=>.34*(b.scale||scaleForCount(count));
- const gapFor=(a,b)=>{
-  const safe=radiusFor(a)+radiusFor(b)+.045;
-  return 2*Math.asin(Math.min(.999,safe/(2*braceletRadius)));
- };
- const wrap=a=>Math.atan2(Math.sin(a),Math.cos(a));
- const entries=beads.map((b,i)=>({b,i,angle:Math.atan2(b.y??0,b.x??braceletRadius)}));
- const others=entries.filter(x=>x.i!==movingIndex).map(x=>({...x,relative:wrap(x.angle-wantedAngle)}));
- const clockwise=others.filter(x=>x.relative>=0).sort((a,b)=>a.relative-b.relative);
- const counter=others.filter(x=>x.relative<0).sort((a,b)=>b.relative-a.relative);
- // Dorong bead di sisi kanan dan kiri menjauh dari bead yang dipindahkan.
- let previous=moving;
- let previousAngle=wantedAngle;
- for(const item of clockwise){
-  const minGap=gapFor(previous,item.b);
-  const next=Math.max(item.relative,0,previousAngle-wantedAngle+minGap);
-  item.newAngle=wantedAngle+next;
-  previous=item.b;previousAngle=item.newAngle;
- }
- previous=moving;previousAngle=wantedAngle;
- for(const item of counter){
-  const minGap=gapFor(item.b,previous);
-  const next=Math.min(item.relative,0,previousAngle-wantedAngle-minGap);
-  item.newAngle=wantedAngle+next;
-  previous=item.b;previousAngle=item.newAngle;
- }
- moving.x=Math.cos(wantedAngle)*braceletRadius;
- moving.y=Math.sin(wantedAngle)*braceletRadius;
- moving.z=0;
- for(const item of all){
-  item.b.x=Math.cos(item.newAngle)*braceletRadius;
-  item.b.y=Math.sin(item.newAngle)*braceletRadius;
-  item.b.z=0;
- }
- // Animate every affected bead toward its own new position along the circular string.
- for(const item of entries){
-  const obj=group.children.find(o=>o.userData.index===item.i);
-  if(!obj)continue;
-  const b=item.b,angle=item.i===movingIndex?wantedAngle:(item.newAngle??item.angle);
-  const target=new THREE.Object3D();
-  orientBeadObject(target,b);
-  obj.userData.dragTarget={position:new THREE.Vector3(Math.cos(angle)*braceletRadius,Math.sin(angle)*braceletRadius,0),quaternion:target.quaternion.clone()};
-  obj.scale.setScalar(b.scale??scaleForCount(count));
+ const n=beads.length;if(!n||!beads[movingIndex])return;
+ // Bead yang digeser menjadi patokan; semua bead lain mengikuti rapat dengan jarak seragam.
+ const spacing=Math.PI*2/n;
+ for(let i=0;i<n;i++){
+  const a=wantedAngle+(i-movingIndex)*spacing;
+  const b=beads[i];
+  b.x=Math.cos(a)*braceletRadius;b.y=Math.sin(a)*braceletRadius;b.z=0;
+  const obj=group.children.find(o=>o.userData.index===i);
+  if(obj){
+   const target=new THREE.Object3D();orientBeadObject(target,b);
+   obj.userData.dragTarget={position:new THREE.Vector3(b.x,b.y,b.z),quaternion:target.quaternion.clone()};
+  }
  }
 }
 function snapToBracelet(p,targetCount=beads.length+1){
