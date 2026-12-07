@@ -238,8 +238,17 @@ function shapeGeometry(type){
 }
 function makeMesh(b,i){
  const special=['cube','heart','star','flower','crystal'].includes(b.type);
- const g=new THREE.Group(), m=new THREE.Mesh(special?shapeGeometry(b.type):beadGeometry(b.type),material(b));
- m.castShadow=true; m.receiveShadow=true; g.add(m);
+ const g=new THREE.Group();
+ if(b.imageData){
+  // Gambar impor ditampilkan sebagai bidang 2D dengan alpha PNG, bukan dibungkus bola.
+  const tex=makeTexture(b);
+  const imageMaterial=new THREE.MeshBasicMaterial({map:tex,transparent:true,alphaTest:.015,side:THREE.DoubleSide,depthWrite:false,toneMapped:false});
+  const m=new THREE.Mesh(new THREE.PlaneGeometry(.72,.72),imageMaterial);
+  m.position.z=.12;g.add(m);
+ }else{
+  const m=new THREE.Mesh(special?shapeGeometry(b.type):beadGeometry(b.type),material(b));
+  m.castShadow=true;m.receiveShadow=true;g.add(m);
+ }
  if(b.type==='pearl'||b.finish==='pearl'){const glint=new THREE.Mesh(new THREE.SphereGeometry(.045,12,12),new THREE.MeshBasicMaterial({color:'#fff'}));glint.position.set(-.12,.16,.25);g.add(glint);}
  g.position.set(b.x??0,b.y??0,b.z??0);
  const beadScale=b.scale??1;g.scale.setScalar(beadScale);
@@ -361,10 +370,11 @@ $('beadImageLibraryInput')?.addEventListener('change',e=>{
   reader.onload=()=>{
    const img=new Image();
    img.onload=()=>{
+    // Simpan PNG dengan alpha asli; jangan beri latar putih atau paksa menjadi lingkaran.
     const canvas=document.createElement('canvas'),ctx=canvas.getContext('2d');canvas.width=256;canvas.height=256;
     const ratio=Math.min(256/img.width,256/img.height),w=img.width*ratio,h=img.height*ratio;
-    ctx.fillStyle='#ffffff';ctx.fillRect(0,0,256,256);ctx.drawImage(img,(256-w)/2,(256-h)/2,w,h);
-    importedBeadImages.push({name:file.name.replace(/\\.[^.]+$/,'').slice(0,28)||'Manik '+(importedBeadImages.length+1),imageData:canvas.toDataURL('image/jpeg',.82)});
+    ctx.clearRect(0,0,256,256);ctx.drawImage(img,(256-w)/2,(256-h)/2,w,h);
+    importedBeadImages.push({name:file.name.replace(/\\.[^.]+$/,'').slice(0,28)||'Manik '+(importedBeadImages.length+1),imageData:canvas.toDataURL('image/png')});
     done++;if(done===files.length){try{localStorage.setItem('hayloImportedBeads',JSON.stringify(importedBeadImages));}catch(err){$('importBeadStatus').textContent='Penyimpanan penuh. Kurangi jumlah gambar.';}renderImportedBeadLibrary();}
    };
    img.onerror=()=>{done++;if(done===files.length)renderImportedBeadLibrary();};img.src=reader.result;
@@ -416,7 +426,7 @@ function addPresetToBracelet(preset,angle,sourceCard){
 }
 function importedPreset(card){
  const b=importedBeadImages[Number(card?.dataset.importedBeadId)];if(!b)return null;
- return {id:'imported-'+Number(card.dataset.importedBeadId),family:'Imported Image',finish:'glass',type:'pearl',color:'#ffffff',name:b.name,imageData:b.imageData};
+ return {id:'imported-'+Number(card.dataset.importedBeadId),family:'Imported Image',finish:'image',type:'image',color:'#ffffff',name:b.name,imageData:b.imageData};
 }
 document.querySelectorAll('#beadLibrary, #importedBeadLibrary').forEach(host=>host.addEventListener('pointerdown',e=>{
  if(e.target.closest('[data-remove-imported]'))return;
