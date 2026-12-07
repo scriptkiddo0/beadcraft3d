@@ -15,7 +15,11 @@
 <h2>Koleksi Premium · 120 varian</h2>
 <div class="library-tools"><input id="beadSearch" placeholder="Cari: pearl, marble, crystal…"><select id="beadFilter"><option value="all">Semua koleksi</option><option value="pearl">Pearl & shell</option><option value="glass">Glass & crystal</option><option value="stone">Gemstone & marble</option><option value="metal">Metal & luxury</option><option value="resin">Resin & artisan</option></select></div>
 <div id="beadLibrary" class="bead-library"></div>
-<p class="muted">Tahan kartu manik lalu geser ke kanvas 3D. Tekstur manik dibuat sebagai material 3D prosedural dengan sudut pandang tetap.</p>
+<p class="muted">Ketuk untuk menambahkan manik, atau seret ke gelang.</p>
+<h2>Manik dari gambar</h2>
+<p class="muted">Impor foto manik sendiri. Semua gambar akan tersimpan di bagian ini agar mudah dipilih dan ditambahkan ke gelang.</p>
+<div class="import-beads-tools"><label class="import-button" for="beadImageLibraryInput">＋ Impor gambar manik</label><input type="file" id="beadImageLibraryInput" accept="image/*" multiple><span id="importBeadStatus">Belum ada gambar</span></div>
+<div id="importedBeadLibrary" class="imported-bead-library"><p class="muted">Gambar manik yang kamu impor akan muncul di sini.</p></div>
 <h2>Bentuk dasar</h2><div class="types" id="types"></div>
 <h2>Warna</h2><div class="swatches" id="swatches"></div><div class="custom-row"><input type="color" id="customColor" value="#f4a9c8"><button id="applyColor">Pakai warna</button></div>
 <p class="muted">Cara pakai: tahan jenis manik lalu geser ke area 3D. Geser manik yang sudah ada untuk memindahkannya.</p>
@@ -25,7 +29,7 @@
 <h2>Ukuran gelang</h2><label>Lingkar gelang <b id="sizeLabel">17 cm</b></label><input id="size" type="range" min="14" max="23" value="17">
 <label>Jumlah manik <b id="countLabel">24</b></label><input id="count" type="range" min="8" max="64" value="24">
 <button id="arrangeBtn" class="primary wide">Susun otomatis</button>
-<h2>Impor gambar jadi pola</h2><p class="muted">Pilih gambar; warna dominan akan diterapkan berurutan ke manik gelang.</p><input type="file" id="imageInput" accept="image/*"><h2>Tekstur gambar manik</h2><p class="muted">Pilih satu manik pada gelang, lalu impor foto untuk dijadikan tekstur permukaannya.</p><input type="file" id="beadTextureInput" accept="image/*">
+<h2>Impor gambar jadi pola</h2><p class="muted">Pilih gambar; warna dominan akan diterapkan berurutan ke manik gelang.</p><input type="file" id="imageInput" accept="image/*">
 <h2>Harga</h2><label>Harga per manik (Rp)</label><input id="price" type="number" min="0" value="500"><div class="total">Estimasi total <strong id="totalPrice">Rp 12.000</strong></div>
 </div>
 <div id="tools" class="panel">
