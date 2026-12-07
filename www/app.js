@@ -261,8 +261,25 @@ function renderBeads(){
 function resize(){const w=$('stage').clientWidth,h=$('stage').clientHeight;camera.aspect=w/h;camera.updateProjectionMatrix();renderer.setSize(w,h,false);}
 new ResizeObserver(resize).observe($('stage')); resize();
 function animate(){requestAnimationFrame(animate);
+ const now=performance.now();
  // Ease bead motion toward its drag target so touch movement feels fluid rather than jumpy.
- group.children.forEach(obj=>{const t=obj.userData.dragTarget;if(t){obj.position.lerp(t.position,.18);obj.quaternion.slerp(t.quaternion,.18);if(obj.position.distanceTo(t.position)<.0008){obj.position.copy(t.position);obj.quaternion.copy(t.quaternion);obj.userData.dragTarget=null;}}});
+ group.children.forEach(obj=>{
+  const enter=obj.userData.enterAnimation;
+  if(enter){
+   const raw=Math.min(1,(now-enter.start)/enter.duration);
+   const t=1-Math.pow(1-raw,3); // ease-out cubic
+   obj.position.set(
+    enter.from.x+(enter.to.x-enter.from.x)*t,
+    enter.from.y+(enter.to.y-enter.from.y)*t,
+    enter.from.z+(enter.to.z-enter.from.z)*t+Math.sin(raw*Math.PI)*.34
+   );
+   const scale=.22+.78*(1-Math.pow(1-raw,2));
+   obj.scale.setScalar(scale);
+   if(raw>=1){obj.position.copy(enter.to);obj.scale.setScalar(enter.finalScale);obj.userData.enterAnimation=null;}
+  }
+  const target=obj.userData.dragTarget;
+  if(target){obj.position.lerp(target.position,.18);obj.quaternion.slerp(target.quaternion,.18);if(obj.position.distanceTo(target.position)<.0008){obj.position.copy(target.position);obj.quaternion.copy(target.quaternion);obj.userData.dragTarget=null;}}
+ });
  renderer.render(scene,camera);} animate(); $('loading').style.display='none';
 function placeOnBracelet(n){const scale=1;return Array.from({length:n},(_,i)=>{const a=i/n*Math.PI*2-Math.PI/2;return {id:`basic-${i%palette.length}`,family:'Basic Pearl',finish:'pearl',type:'pearl',color:palette[i%palette.length],scale,x:Math.cos(a)*braceletRadius,y:Math.sin(a)*braceletRadius,z:0};});}
 drawCord(); beads=placeOnBracelet(24); renderBeads();
@@ -316,15 +333,35 @@ function presetForCard(card){
  const shape=preset.family.includes('Spacer')?'spacer':preset.type==='pearl'?'pearl':preset.type==='crystal'?'crystal':'round';
  return {...preset,type:shape};
 }
-function addPresetToBracelet(preset,angle){
+function addPresetToBracelet(preset,angle,sourceCard){
  if(!preset)return;
+ // Catat titik asal kartu katalog agar manik dapat terbang masuk ke live view.
+ let entryStart=null;
+ if(sourceCard){
+  const cardRect=sourceCard.getBoundingClientRect(),canvasRect=renderer.domElement.getBoundingClientRect();
+  const sx=cardRect.left+cardRect.width/2,sy=cardRect.top+cardRect.height/2;
+  pointer.set((sx-canvasRect.left)/canvasRect.width*2-1,-((sy-canvasRect.top)/canvasRect.height)*2+1);
+  raycaster.setFromCamera(pointer,camera);
+  entryStart=raycaster.ray.intersectPlane(dragPlane,new THREE.Vector3());
+ }
  snapshot();
  const a=Number.isFinite(angle)?angle:(-Math.PI/2+beads.length*.42);
  const spot={x:Math.cos(a)*braceletRadius,y:Math.sin(a)*braceletRadius,z:0,scale:scaleForCount(beads.length+1)};
- beads.push({...preset,...spot});
+ const added={...preset,...spot};
+ beads.push(added);
  selectedIndex=beads.length-1;fitBraceletRadius();
  reflowBracelet(selectedIndex,a);
  renderBeads();
+ if(entryStart){
+  const obj=group.children.find(o=>o.userData.beadRef===added);
+  if(obj){
+   const target=obj.position.clone();
+   obj.position.copy(entryStart);
+   obj.position.z=.55;
+   obj.scale.setScalar(.22);
+   obj.userData.enterAnimation={from:entryStart.clone(),to:target,start:performance.now(),duration:460,finalScale:added.scale||1};
+  }
+ }
 }
 function importedPreset(card){
  const b=importedBeadImages[Number(card?.dataset.importedBeadId)];if(!b)return null;
@@ -390,8 +427,8 @@ function finishPaletteDrag(e){
  const stageRect=$('stage').getBoundingClientRect();
  const inside=e.type!=='pointercancel'&&e.clientX>=stageRect.left&&e.clientX<=stageRect.right&&e.clientY>=stageRect.top&&e.clientY<=stageRect.bottom;
  if(e.type==='pointerup'&&!dragMoved&&dragCard){
-  // A normal tap/click adds the selected catalog bead immediately.
-  addPresetToBracelet(window.dragBeadPreset);
+  // Tap adds the bead and animates it from its catalog card into the live bracelet.
+  addPresetToBracelet(window.dragBeadPreset,undefined,dragCard);
  }else if(inside&&dragMoved){
   const p=pointOnWorkPlane(e);
   if(p){const preset=window.dragBeadPreset,spot=snapToBracelet(p,beads.length+1);snapshot();beads.push({...preset,type:preset?.type||dragTemplate,color:preset?.color||selectedColor,...spot});selectedIndex=beads.length-1;fitBraceletRadius();reflowBracelet(selectedIndex,Math.atan2(p.y,p.x));renderBeads();}
