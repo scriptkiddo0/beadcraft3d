@@ -460,7 +460,7 @@ function importedPreset(card){
  const b=importedBeadImages[Number(card?.dataset.importedBeadId)];if(!b)return null;
  return {id:'imported-'+Number(card.dataset.importedBeadId),family:'Imported Image',finish:'image',type:'image',color:'#ffffff',name:b.name,imageData:b.imageData};
 }
-document.querySelectorAll('#beadLibrary, #importedBeadLibrary').forEach(host=>host.addEventListener('pointerdown',e=>{
+document.querySelectorAll('#beadLibrary, #selnoviLibrary, #importedBeadLibrary').forEach(host=>host.addEventListener('pointerdown',e=>{
  if(e.target.closest('[data-remove-imported]')||e.target.closest('[data-size-mm]'))return;
  const imported=e.target.closest('[data-imported-bead-id]');
  const card=e.target.closest('[data-bead-id]');
