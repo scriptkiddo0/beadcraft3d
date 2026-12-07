@@ -223,7 +223,7 @@ function makeMesh(b,i){
  }else if(b.type==='round'||b.type==='pearl'||b.type==='crystal'){
   g.quaternion.setFromUnitVectors(new THREE.Vector3(0,1,0),tangent);
  }
- g.userData.index=i;
+ g.userData.index=i;g.userData.beadRef=b;
  if(i===selectedIndex){const ring=new THREE.Mesh(new THREE.TorusGeometry(.43,.025,8,32),new THREE.MeshBasicMaterial({color:'#df78a7'}));g.add(ring);}
  return g;
 }
@@ -262,7 +262,7 @@ function resize(){const w=$('stage').clientWidth,h=$('stage').clientHeight;camer
 new ResizeObserver(resize).observe($('stage')); resize();
 function animate(){requestAnimationFrame(animate);
  // Ease bead motion toward its drag target so touch movement feels fluid rather than jumpy.
- group.children.forEach(obj=>{const t=obj.userData.dragTarget;if(t){obj.position.lerp(t.position,.34);obj.quaternion.slerp(t.quaternion,.34);if(obj.position.distanceTo(t.position)<.001){obj.position.copy(t.position);obj.quaternion.copy(t.quaternion);obj.userData.dragTarget=null;}}});
+ group.children.forEach(obj=>{const t=obj.userData.dragTarget;if(t){obj.position.lerp(t.position,.18);obj.quaternion.slerp(t.quaternion,.18);if(obj.position.distanceTo(t.position)<.0008){obj.position.copy(t.position);obj.quaternion.copy(t.quaternion);obj.userData.dragTarget=null;}}});
  renderer.render(scene,camera);} animate(); $('loading').style.display='none';
 function placeOnBracelet(n){const scale=1;return Array.from({length:n},(_,i)=>{const a=i/n*Math.PI*2-Math.PI/2;return {id:`basic-${i%palette.length}`,family:'Basic Pearl',finish:'pearl',type:'pearl',color:palette[i%palette.length],scale,x:Math.cos(a)*braceletRadius,y:Math.sin(a)*braceletRadius,z:0};});}
 drawCord(); beads=placeOnBracelet(24); renderBeads();
@@ -347,17 +347,27 @@ function pointOnWorkPlane(e){screenRay(e);const p=new THREE.Vector3();return ray
 function angleDistance(a,b){return Math.abs(Math.atan2(Math.sin(a-b),Math.cos(a-b)));}
 function reflowBracelet(movingIndex,wantedAngle){
  const n=beads.length;if(!n||!beads[movingIndex])return;
- // Hanya manik yang disentuh yang bergerak. Manik lain tetap di tempatnya,
- // sehingga gelang tidak ikut berputar saat satu manik dipindahkan.
- const b=beads[movingIndex];
- b.x=Math.cos(wantedAngle)*braceletRadius;
- b.y=Math.sin(wantedAngle)*braceletRadius;
- b.z=0;
- const obj=group.children.find(o=>o.userData.index===movingIndex);
- if(obj){
-  const target=new THREE.Object3D();orientBeadObject(target,b);
-  obj.userData.dragTarget={position:new THREE.Vector3(b.x,b.y,b.z),quaternion:target.quaternion.clone()};
- }
+ const moving=beads[movingIndex];
+ // Pindahkan bead yang dipilih ke sudut baru, lalu urutkan semua bead
+ // dan tempatkan pada slot yang sama jaraknya agar tidak saling menumpuk.
+ moving.x=Math.cos(wantedAngle)*braceletRadius;
+ moving.y=Math.sin(wantedAngle)*braceletRadius;
+ moving.z=0;
+ beads.sort((a,b)=>Math.atan2(a.y,a.x)-Math.atan2(b.y,b.x));
+ const radius=n===1?.36:Math.max(braceletRadius,.68/(2*Math.sin(Math.PI/n))*.99);
+ braceletRadius=radius;
+ const anchor=Math.atan2(beads[0].y,beads[0].x);
+ beads.forEach((b,i)=>{
+  const a=anchor+i*Math.PI*2/n;
+  b.x=Math.cos(a)*radius;b.y=Math.sin(a)*radius;b.z=0;
+  const obj=group.children.find(o=>o.userData.beadRef===b);
+  if(obj){
+   const target=new THREE.Object3D();orientBeadObject(target,b);
+   obj.userData.dragTarget={position:new THREE.Vector3(b.x,b.y,b.z),quaternion:target.quaternion.clone()};
+  }
+ });
+ group.children.forEach(obj=>{const idx=beads.indexOf(obj.userData.beadRef);if(idx>=0)obj.userData.index=idx;});
+ selectedIndex=beads.indexOf(moving);
 }
 
 function snapToBracelet(p,targetCount=beads.length+1){
@@ -414,29 +424,25 @@ renderer.domElement.addEventListener('pointerdown',e=>{
  if(i<0)return;
  const p=pointOnWorkPlane(e); if(!p)return;
  selectedIndex=i; selectedType=beads[i].type; selectedColor=beads[i].color;
- dragState={index:i,offsetX:beads[i].x-p.x,offsetY:beads[i].y-p.y,pointerId:e.pointerId,moved:false};
+ dragState={index:i,bead:beads[i],offsetX:beads[i].x-p.x,offsetY:beads[i].y-p.y,pointerId:e.pointerId,moved:false};
  try{renderer.domElement.setPointerCapture(e.pointerId);}catch{}
  e.preventDefault();
 });
 window.addEventListener('pointermove',e=>{
  if(!dragState||e.pointerId!==dragState.pointerId)return;
  const p=pointOnWorkPlane(e); if(!p)return;
- if(!beads[dragState.index])return;
+ const currentIndex=beads.indexOf(dragState.bead);if(currentIndex<0)return;
  if(!dragState.moved){snapshot();dragState.moved=true;}
- reflowBracelet(dragState.index,Math.atan2(p.y+dragState.offsetY,p.x+dragState.offsetX));
+ reflowBracelet(currentIndex,Math.atan2(p.y+dragState.offsetY,p.x+dragState.offsetX));
  const trash=$('trashDrop');if(trash){const r=trash.getBoundingClientRect();trash.classList.toggle('ready',e.clientX>=r.left&&e.clientX<=r.right&&e.clientY>=r.top&&e.clientY<=r.bottom);}
 });
 function finishBeadDrag(e){
  if(!dragState||e.pointerId!==dragState.pointerId)return;
+ const movedBead=dragState.bead;
  const trash=$('trashDrop');let remove=false;
  if(trash){const r=trash.getBoundingClientRect();remove=e.type==='pointerup'&&e.clientX>=r.left&&e.clientX<=r.right&&e.clientY>=r.top&&e.clientY<=r.bottom;trash.classList.remove('ready');}
- if(remove){beads.splice(dragState.index,1);selectedIndex=-1;}
- else {
-  // Setelah dilepas, urutkan ulang berdasarkan posisi sudut agar manik
-  // benar-benar berpindah ke sisi/urutan baru tanpa memutar gelang.
-  beads.sort((a,b)=>Math.atan2(a.y,a.x)-Math.atan2(b.y,b.x));
-  selectedIndex=beads.findIndex(b=>b===beads[dragState.index]);
- }
+ if(remove){const idx=beads.indexOf(movedBead);if(idx>=0)beads.splice(idx,1);selectedIndex=-1;}
+ else selectedIndex=beads.indexOf(movedBead);
  dragState=null;renderBeads();
 }
 window.addEventListener('pointerup',finishBeadDrag);
