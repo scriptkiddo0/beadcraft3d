@@ -24,6 +24,29 @@ const families=[
  ['resin','Opal Shimmer Resin','resin',['#b8d8e6','#e4bfd8','#c9c0eb','#b9e1d3','#f0d8a8','#d4e3e9','#e6c9b9','#b9c9e8','#f0d3e0','#d4e4c6']]
 ];
 const beadCatalog=families.flatMap((f,fi)=>f[3].map((color,i)=>({id:fi*10+i,category:f[0],family:f[1],type:f[2],color,name:`${f[1]} ${String(i+1).padStart(2,'0')}`,finish:f[0]})));
+const accessoryPalettes={
+ spacer:['#c69a45','#d7b66c','#b9bdc6','#bd805b','#d5d0c2','#9dabb7','#f2d6b0','#b58b55','#d9c5a0','#9e9b94','#d8b8c8','#a8c8c2'],
+ charm:['#f2c5d5','#e9d6b7','#c7d9d2','#c5d2eb','#d9c2e8','#e8b5a2','#f4e7d6','#b8d9e4','#d9b4bd','#c6b8a8','#f5d77b','#b7c6ae'],
+ accessory:['#c69a45','#c5cbd1','#bd9c83','#e6d9c7','#b7a2a4','#d7bd82','#9ba6a9','#d8c4aa','#a8b8c4','#c7a1a9']
+};
+const accessoryDefs=[
+ {category:'spacer',family:'Classic Metal Spacer',type:'spacer',finish:'metal'},
+ {category:'spacer',family:'Rondelle Crystal Spacer',type:'crystal',finish:'glass'},
+ {category:'spacer',family:'Disc Spacer',type:'disc',finish:'metal'},
+ {category:'spacer',family:'Barrel Spacer',type:'barrel',finish:'metal'},
+ {category:'charm',family:'Heart Charm',type:'heart',finish:'metal'},
+ {category:'charm',family:'Star Charm',type:'star',finish:'metal'},
+ {category:'charm',family:'Flower Charm',type:'flower',finish:'resin'},
+ {category:'charm',family:'Crystal Drop Charm',type:'crystal',finish:'glass'},
+ {category:'accessory',family:'Oval Bead',type:'oval',finish:'glass'},
+ {category:'accessory',family:'Barrel Bead',type:'barrel',finish:'resin'},
+ {category:'accessory',family:'Flat Disc Bead',type:'disc',finish:'pearl'},
+ {category:'accessory',family:'Mini Cube Bead',type:'cube',finish:'resin'}
+];
+const accessoryCatalog=accessoryDefs.flatMap((d,di)=>(accessoryPalettes[d.category]||palette).map((color,i)=>({
+ id:1000+di*20+i,...d,color,name:`${d.family} ${String(i+1).padStart(2,'0')}`
+})));
+beadCatalog.push(...accessoryCatalog);
 const types = [['round','●','Bulat'],['pearl','◉','Mutiara'],['cube','▣','Kubus'],['heart','♥','Hati'],['star','★','Bintang'],['flower','✿','Bunga'],['spacer','⊙','Spacer'],['crystal','◇','Kristal']];
 let selectedType='round', selectedColor=palette[0], selectedIndex=-1, selectedRoundSize=8, beads=[], undoStack=[], redoStack=[];
 let importedBeadImages=[];
@@ -173,7 +196,7 @@ function material(bead){
  });
 }
 function beadGeometry(type){
- if(type==='crystal')return new THREE.IcosahedronGeometry(.34,1);
+ if(type==='crystal')return new THREE.IcosahedronGeometry(.34,1);\n if(type==='oval'){const g=new THREE.SphereGeometry(.31,40,28);g.scale(1.18,.82,1);return g;}\n if(type==='barrel')return new THREE.CylinderGeometry(.28,.28,.42,32,1);\n if(type==='disc')return new THREE.CylinderGeometry(.34,.34,.17,40,1);
  if(type==='cube')return new THREE.BoxGeometry(.48,.48,.48,2,2,2);
  if(type==='spacer')return new THREE.TorusGeometry(.23,.12,16,32);
  if(type==='barrel')return new THREE.CylinderGeometry(.27,.27,.42,32,1);
@@ -219,7 +242,7 @@ function makeMesh(b,i){
  const beadScale=b.scale??1;g.scale.setScalar(beadScale);
  // Aim each real bore along the bracelet tangent so the nylon cord passes through its center.
  const tangent=new THREE.Vector3(-(b.y??0),b.x??1,0).normalize();
- if(['cube','heart','star','flower','spacer'].includes(b.type)){
+ if(['cube','heart','star','flower','spacer','barrel','disc','oval'].includes(b.type)){
   g.quaternion.setFromUnitVectors(new THREE.Vector3(0,0,1),tangent);
  }else if(b.type==='round'||b.type==='pearl'||b.type==='crystal'){
   g.quaternion.setFromUnitVectors(new THREE.Vector3(0,1,0),tangent);
@@ -332,7 +355,7 @@ $('importedBeadLibrary')?.addEventListener('click',e=>{
 
 function presetForCard(card){
  const preset=beadCatalog.find(b=>b.id===Number(card?.dataset.beadId));if(!preset)return null;
- const shape=preset.family.includes('Spacer')?'spacer':preset.type==='pearl'?'pearl':preset.type==='crystal'?'crystal':'round';
+ const shape=preset.type||'round';
  return {...preset,type:shape};
 }
 function addPresetToBracelet(preset,angle,sourceCard){
@@ -417,7 +440,7 @@ function snapToBracelet(p,targetCount=beads.length+1){
 }
 function orientBeadObject(obj,b){
  const tangent=new THREE.Vector3(-b.y,b.x,0).normalize();
- if(['cube','heart','star','flower','spacer'].includes(b.type))obj.quaternion.setFromUnitVectors(new THREE.Vector3(0,0,1),tangent);
+ if(['cube','heart','star','flower','spacer','barrel','disc','oval'].includes(b.type))obj.quaternion.setFromUnitVectors(new THREE.Vector3(0,0,1),tangent);
  else if(b.type==='round'||b.type==='pearl'||b.type==='crystal')obj.quaternion.setFromUnitVectors(new THREE.Vector3(0,1,0),tangent);
 }
 function hitBead(e){screenRay(e);const hits=raycaster.intersectObjects(group.children,true);if(!hits.length)return -1;let o=hits[0].object;while(o.parent&&o.parent!==group)o=o.parent;return Number.isInteger(o.userData.index)?o.userData.index:-1;}
