@@ -196,7 +196,10 @@ function material(bead){
  });
 }
 function beadGeometry(type){
- if(type==='crystal')return new THREE.IcosahedronGeometry(.34,1);\n if(type==='oval'){const g=new THREE.SphereGeometry(.31,40,28);g.scale(1.18,.82,1);return g;}\n if(type==='barrel')return new THREE.CylinderGeometry(.28,.28,.42,32,1);\n if(type==='disc')return new THREE.CylinderGeometry(.34,.34,.17,40,1);
+ if(type==='crystal')return new THREE.IcosahedronGeometry(.34,1);
+ if(type==='oval'){const g=new THREE.SphereGeometry(.31,40,28);g.scale(1.18,.82,1);return g;}
+ if(type==='barrel')return new THREE.CylinderGeometry(.28,.28,.42,32,1);
+ if(type==='disc')return new THREE.CylinderGeometry(.34,.34,.17,40,1);
  if(type==='cube')return new THREE.BoxGeometry(.48,.48,.48,2,2,2);
  if(type==='spacer')return new THREE.TorusGeometry(.23,.12,16,32);
  if(type==='barrel')return new THREE.CylinderGeometry(.27,.27,.42,32,1);
