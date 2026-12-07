@@ -311,12 +311,34 @@ function animate(){requestAnimationFrame(animate);
  renderer.render(scene,camera);} animate(); $('loading').style.display='none';
 function placeOnBracelet(n){const scale=selectedRoundSize/8;return Array.from({length:n},(_,i)=>{const a=i/n*Math.PI*2-Math.PI/2;return {id:`basic-${i%palette.length}`,family:'Basic Pearl',finish:'pearl',type:'pearl',color:palette[i%palette.length],sizeMm:selectedRoundSize,scale,x:Math.cos(a)*braceletRadius,y:Math.sin(a)*braceletRadius,z:0};});}
 drawCord(); beads=placeOnBracelet(24); renderBeads();
-// Premium catalog: every swatch is a textured material preset, not just a flat color.
+// Katalog memakai mesh, material, tekstur, dan bentuk yang sama persis dengan live view.
+const catalogPreviewCache=new Map();
+let catalogPreviewRenderer=null;
+const catalogPreviewScene=new THREE.Scene();
+catalogPreviewScene.background=new THREE.Color('#ffffff');
+catalogPreviewScene.environment=scene.environment;
+catalogPreviewScene.add(new THREE.HemisphereLight(0xffffff,0xd9b6c8,2.2));
+const catalogPreviewKey=new THREE.DirectionalLight(0xffffff,2.5);catalogPreviewKey.position.set(3,4,5);catalogPreviewScene.add(catalogPreviewKey);
+const catalogPreviewCamera=new THREE.PerspectiveCamera(34,1,.1,20);catalogPreviewCamera.position.set(0,0,2.8);
+function catalogPreview(b){
+ const key=[b.id,b.type,b.color,b.finish,b.family].join('|');
+ if(catalogPreviewCache.has(key))return catalogPreviewCache.get(key);
+ try{
+  if(!catalogPreviewRenderer)catalogPreviewRenderer=new THREE.WebGLRenderer({antialias:true,alpha:false,preserveDrawingBuffer:true});
+  catalogPreviewRenderer.setSize(88,88,false);catalogPreviewRenderer.setPixelRatio(1);
+  catalogPreviewRenderer.outputColorSpace=THREE.SRGBColorSpace;catalogPreviewRenderer.toneMapping=THREE.ACESFilmicToneMapping;catalogPreviewRenderer.toneMappingExposure=1.12;
+  const mesh=makeMesh({...b,x:0,y:0,z:0,scale:1},-1);
+  catalogPreviewScene.add(mesh);catalogPreviewRenderer.render(catalogPreviewScene,catalogPreviewCamera);
+  const url=catalogPreviewRenderer.domElement.toDataURL('image/png');
+  catalogPreviewScene.remove(mesh);mesh.traverse(o=>{if(o.geometry)o.geometry.dispose();});
+  catalogPreviewCache.set(key,url);return url;
+ }catch(err){return '';}
+}
 function renderLibrary(){
  const host=$('beadLibrary'); if(!host)return;
  const q=($('beadSearch')?.value||'').toLowerCase(), f=$('beadFilter')?.value||'all';
  host.innerHTML=beadCatalog.filter(b=>(f==='all'||b.category===f)&&(!q||(b.name+' '+b.family+' '+b.finish).toLowerCase().includes(q))).map(b=>
- `<button class="bead-card" data-bead-id="${b.id}" type="button"><span class="bead-thumb" data-shape="${b.type||"round"}" data-finish="${b.finish||"basic"}" style="--bead:${b.color};--finish:${b.finish}"><i></i></span><b>${b.family}</b><small>${b.name.replace(b.family,'').trim()} · 3D</small></button>`
+ `<button class="bead-card" data-bead-id="${b.id}" type="button"><img class="bead-catalog-preview" src="${catalogPreview(b)}" alt="${b.family} ${b.color}"><b>${b.family}</b><small>${b.name.replace(b.family,'').trim()} · 3D</small></button>`
  ).join('');
 }
 renderLibrary();
