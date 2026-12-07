@@ -502,13 +502,13 @@ $('zoomIn').onclick=()=>{camera.position.z=Math.max(7,camera.position.z*.88);};
 $('zoomOut').onclick=()=>{camera.position.z=Math.min(15,camera.position.z/0.88);};
 $('resetView').onclick=()=>{camera.position.set(0,0,10.5);camera.lookAt(0,0,0);};
 $('beadTextureInput')?.addEventListener('change',e=>{const file=e.target.files?.[0];if(!file)return;if(selectedIndex<0){$('beadTextureInput').value='';return;}const reader=new FileReader();reader.onload=()=>{const img=new Image();img.onload=()=>{const c=document.createElement('canvas'),ctx=c.getContext('2d');c.width=256;c.height=256;ctx.drawImage(img,0,0,256,256);snapshot();beads[selectedIndex].imageData=c.toDataURL('image/jpeg',.76);renderBeads();$('beadTextureInput').value='';};img.src=reader.result;};reader.readAsDataURL(file);});
-function getImageCellColor(ctx,x0,y0,x1,y1){
+function getImageCellColor(pixels,canvasWidth,x0,y0,x1,y1){
  const w=x1-x0,h=y1-y0,samples=18,rs=[],gs=[],bs=[];
  for(let sy=0;sy<samples;sy++)for(let sx=0;sx<samples;sx++){
   const x=Math.min(x1-1,Math.floor(x0+(sx+.5)*w/samples));
   const y=Math.min(y1-1,Math.floor(y0+(sy+.5)*h/samples));
-  const p=ctx.getImageData(x,y,1,1).data;
-  rs.push(p[0]);gs.push(p[1]);bs.push(p[2]);
+  const p=(y*canvasWidth+x)*4;
+  rs.push(pixels[p]);gs.push(pixels[p+1]);bs.push(pixels[p+2]);
  }
  const median=a=>{a.sort((u,v)=>u-v);return a[Math.floor(a.length/2)];};
  return [median(rs),median(gs),median(bs)];
@@ -525,10 +525,11 @@ function imageToBeadColors(img,count){
  canvas.width=cols*cell;canvas.height=rows*cell;
  const ctx=canvas.getContext('2d',{willReadFrequently:true});
  ctx.drawImage(img,sx,sy,sw,sh,0,0,canvas.width,canvas.height);
+ const pixels=ctx.getImageData(0,0,canvas.width,canvas.height).data;
  const colors=[];
  for(let i=0;i<count;i++){
   const row=Math.floor(i/cols),col=i%cols;
-  const [r,g,b]=getImageCellColor(ctx,col*cell,row*cell,(col+1)*cell,(row+1)*cell);
+  const [r,g,b]=getImageCellColor(pixels,canvas.width,col*cell,row*cell,(col+1)*cell,(row+1)*cell);
   colors.push('#'+[r,g,b].map(v=>Math.round(v).toString(16).padStart(2,'0')).join(''));
  }
  return colors;
