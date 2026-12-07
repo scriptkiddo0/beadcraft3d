@@ -27,3 +27,45 @@ label{display:flex;justify-content:space-between;font-size:11px;margin:12px 0 5p
 footer{text-align:center;padding:12px 0 24px;letter-spacing:.4px}
 @media(max-width:820px){.top-nav{display:none}.intro-strip{padding-top:25px}.intro-steps{gap:12px}main{grid-template-columns:1fr;gap:12px}.viewer{position:relative;top:auto}#stage{height:clamp(300px,85vw,470px)}.controls{padding:16px}.tabs{margin-left:-16px;margin-right:-16px;padding:0 16px}.bead-library{max-height:340px}}
 @media(max-width:420px){.site-header{height:65px;padding:0 14px}.brand strong{font-size:16px}.step-status{display:none}.intro-strip{padding:23px 16px 18px;display:block}.intro-steps{margin-top:18px}.intro-strip h1{font-size:31px}main{padding:0 10px 25px}.card{padding:14px}.controls{padding:14px}.tabs{margin-left:-14px;margin-right:-14px;padding:0 14px}.zoom-actions{grid-template-columns:repeat(3,minmax(0,1fr))}.zoom-actions button{font-size:9px;padding:8px 3px}.bead-library{grid-template-columns:repeat(3,minmax(0,1fr))}}
+
+/* Haylo pastel kawaii theme */
+@import url('https://fonts.googleapis.com/css2?family=Nunito:wght@400;500;600;700;800;900&family=Quicksand:wght@400;500;600;700&display=swap');
+:root{
+ --ink:#51465c;--muted:#9a91a7;--line:#f0dfea;--paper:#fff8fc;--white:#fff;
+ --accent:#d88fb5;--accent-soft:#fceaf3;
+ --pastel-pink:#f7c9df;--pastel-blue:#c9e5f8;--lavender:#e5dcfa;
+}
+body{font-family:'Nunito','Quicksand',ui-rounded,system-ui,sans-serif;background:linear-gradient(135deg,#fff8fc 0%,#f4faff 52%,#fff8fc 100%);color:var(--ink)}
+.site-header,header{background:#ffffffeb;border-bottom:1px solid #f4e2ed;box-shadow:0 4px 18px #dcaec51a;backdrop-filter:blur(12px)}
+.brand strong,.intro-strip h1,.viewer-top b,.control-heading h2,.collection-heading h2{font-family:'Quicksand','Nunito',sans-serif;font-weight:700;letter-spacing:-.5px;color:#66536f}
+.brand-mark{border:0;background:linear-gradient(145deg,#f9d5e6,#d8edfb);color:#a76e98;box-shadow:0 3px 10px #d6b7d533}
+.brand small,.eyebrow,.section-kicker{color:#c27fa6;letter-spacing:1.5px}
+.intro-strip h1 em{color:#83b8d8}
+.intro-strip p,.muted,.hint{color:#a49aac}
+.card{border:1px solid #f2e2ed;border-radius:18px;box-shadow:0 8px 28px #d9bad01c;background:#fff}
+#stage{border:1px solid #e8eaf7;border-radius:16px;background:radial-gradient(ellipse at 35% 25%,#fff 0%,#fff7fc 48%,#eff8ff 100%)}
+button{font-family:inherit;border:1px solid #eedde9;border-radius:12px;background:#fff;color:#74627d;box-shadow:0 2px 7px #dcbdd01c}
+button:hover{background:#fff4f9;border-color:#e8bad2}
+.primary{background:linear-gradient(120deg,#eaa9cb,#a9d4ee);border:0;color:#fff;box-shadow:0 5px 14px #d9b7d044}
+.primary:hover{background:linear-gradient(120deg,#e59cc2,#9bc9e8)}
+.danger{background:#fff5f7;border-color:#f2d5df;color:#bd8298}
+.tabs{border-color:#f1e1ed}
+.tab{font-family:inherit;color:#aa9bad}
+.tab.active{color:#bd78a0;border-bottom:3px solid #e6a8ca;background:linear-gradient(180deg,transparent,#fff4f9)}
+.mode-pill{background:#edf7fd;color:#78a9c8;border-radius:20px}
+.live{color:#80b99e}
+.library-tools input,.library-tools select,.size-select{font-family:inherit;border:1px solid #eee0ed;border-radius:12px;background:#fffafd;color:#6d6075}
+.bead-card{border:1px solid #f1e4ef;border-radius:14px;background:linear-gradient(150deg,#fff 0%,#fff9fc 100%);box-shadow:0 2px 8px #d8b8ce12}
+.bead-card:active,.bead-card.dragging{border-color:#e5a9ca;background:#fff3f9}
+.bead-card b{color:#706078}
+.bead-thumb{box-shadow:inset -5px -7px 12px #0002,inset 3px 3px 8px #fff9,0 4px 10px #c5a6c333}
+.type.selected{border-color:#e5a5c8;background:#fff3f9}
+.swatch{box-shadow:0 0 0 1px #eadce9}
+.swatch.selected{box-shadow:0 0 0 2px #d98fb6}
+.total{border:1px solid #f1dfeb;border-radius:14px;background:linear-gradient(100deg,#fff5fa,#f2f9ff)}
+.total strong{color:#c77fa5}
+.import-button{border-radius:12px;background:linear-gradient(120deg,#eaa9cb,#a9d4ee);color:white}
+.imported-bead-card{border-color:#f0e1ed;border-radius:13px}
+#trashDrop{border-radius:20px;background:#fff8fce8;border-color:#e7bad1;color:#ba7a9f}
+footer{color:#ad9eb0}
+@media(max-width:820px){.card{border-radius:16px}.site-header{border-radius:0}}
