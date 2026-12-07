@@ -201,7 +201,7 @@ function beadGeometry(type){
  if(type==='barrel')return new THREE.CylinderGeometry(.28,.28,.42,32,1);
  if(type==='disc')return new THREE.CylinderGeometry(.34,.34,.17,40,1);
  if(type==='cube')return new THREE.BoxGeometry(.48,.48,.48,2,2,2);
- if(type==='spacer')return new THREE.TorusGeometry(.23,.12,16,32);
+ if(type==='spacer'){const g=new THREE.TorusGeometry(.23,.12,16,32);g.scale(1,.78,1);return g;}
  if(type==='barrel')return new THREE.CylinderGeometry(.27,.27,.42,32,1);
  if(type==='disc')return new THREE.CylinderGeometry(.34,.34,.18,40);
  // Round beads are full smooth spheres (no visible side profile or oversized bore).
@@ -236,6 +236,11 @@ function shapeGeometry(type){
  }
  return new THREE.SphereGeometry(type==='pearl'?.34:.31,32,24);
 }
+function beadRoll(b){
+ // Set once per bead, then keep the angle through redraw, drag, undo, and save/load.
+ if(!Number.isFinite(b.roll))b.roll=Math.random()*Math.PI*2;
+ return b.roll;
+}
 function makeMesh(b,i){
  const special=['cube','heart','star','flower','crystal'].includes(b.type);
  const g=new THREE.Group();
@@ -259,6 +264,7 @@ function makeMesh(b,i){
  }else if(b.type==='round'||b.type==='pearl'||b.type==='crystal'){
   g.quaternion.setFromUnitVectors(new THREE.Vector3(0,1,0),tangent);
  }
+ if(b.type==='oval'||b.type==='spacer')g.rotateZ(beadRoll(b));
  g.userData.index=i;g.userData.beadRef=b;
  if(i===selectedIndex){const ring=new THREE.Mesh(new THREE.TorusGeometry(.43,.025,8,32),new THREE.MeshBasicMaterial({color:'#df78a7'}));g.add(ring);}
  return g;
@@ -477,6 +483,7 @@ function orientBeadObject(obj,b){
  const tangent=new THREE.Vector3(-b.y,b.x,0).normalize();
  if(['cube','heart','star','flower','spacer','barrel','disc','oval'].includes(b.type))obj.quaternion.setFromUnitVectors(new THREE.Vector3(0,0,1),tangent);
  else if(b.type==='round'||b.type==='pearl'||b.type==='crystal')obj.quaternion.setFromUnitVectors(new THREE.Vector3(0,1,0),tangent);
+ if(b.type==='oval'||b.type==='spacer')obj.rotateZ(beadRoll(b));
 }
 function hitBead(e){screenRay(e);const hits=raycaster.intersectObjects(group.children,true);if(!hits.length)return -1;let o=hits[0].object;while(o.parent&&o.parent!==group)o=o.parent;return Number.isInteger(o.userData.index)?o.userData.index:-1;}
 
