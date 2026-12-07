@@ -20,7 +20,7 @@ const families=[
 const beadCatalog=families.flatMap((f,fi)=>f[3].map((color,i)=>({id:fi*10+i,category:f[0],family:f[1],type:f[2],color,name:`${f[1]} ${String(i+1).padStart(2,'0')}`,finish:f[0]})));
 const types = [['round','●','Bulat'],['pearl','◉','Mutiara'],['cube','▣','Kubus'],['heart','♥','Hati'],['star','★','Bintang'],['flower','✿','Bunga'],['spacer','⊙','Spacer'],['crystal','◇','Kristal']];
 let selectedType='round', selectedColor=palette[0], selectedIndex=-1, beads=[], undoStack=[], redoStack=[];
-let braceletRadius=2.55, dragState=null, dragTemplate=null, dragMoved=false, dragPointerId=null, dragStart=null;
+let braceletRadius=2.55, dragState=null, dragTemplate=null, dragMoved=false, dragPointerId=null, dragStart=null, dragCard=null;
 
 const scene = new THREE.Scene(); scene.background = new THREE.Color('#fbf1f6');
 const camera = new THREE.PerspectiveCamera(42,1,.1,100); camera.position.set(0,0,10.5);
@@ -231,11 +231,26 @@ function renderLibrary(){
 renderLibrary();
 $('beadSearch')?.addEventListener('input',renderLibrary);
 $('beadFilter')?.addEventListener('change',renderLibrary);
+function presetForCard(card){
+ const preset=beadCatalog.find(b=>b.id===Number(card?.dataset.beadId));if(!preset)return null;
+ const shape=preset.family.includes('Spacer')?'spacer':preset.type==='pearl'?'pearl':preset.type==='crystal'?'crystal':'round';
+ return {...preset,type:shape};
+}
+function addPresetToBracelet(preset,angle){
+ if(!preset)return;
+ snapshot();
+ const a=Number.isFinite(angle)?angle:(-Math.PI/2+beads.length*.42);
+ const spot={x:Math.cos(a)*braceletRadius,y:Math.sin(a)*braceletRadius,z:0,scale:scaleForCount(beads.length+1)};
+ beads.push({...preset,...spot});
+ selectedIndex=beads.length-1;
+ reflowBracelet(selectedIndex,a);
+ renderBeads();
+}
 $('beadLibrary')?.addEventListener('pointerdown',e=>{
  const card=e.target.closest('[data-bead-id]');if(!card)return;
- const preset=beadCatalog.find(b=>b.id===Number(card.dataset.beadId));if(!preset)return;
- dragTemplate=preset.type;const shape=preset.family.includes('Spacer')?'spacer':preset.type==='pearl'?'pearl':preset.type==='crystal'?'crystal':'round';window.dragBeadPreset={...preset,type:shape};
- card.classList.add('dragging');dragMoved=false;dragPointerId=e.pointerId;dragStart={x:e.clientX,y:e.clientY};controls.enabled=false;
+ const preset=presetForCard(card);if(!preset)return;
+ dragTemplate=preset.type;window.dragBeadPreset=preset;dragCard=card;
+ card.classList.add('dragging');dragMoved=false;dragPointerId=e.pointerId;dragStart={x:e.clientX,y:e.clientY};
 });
 
 function restore(json){beads=JSON.parse(json);selectedIndex=-1;renderBeads();}
@@ -280,12 +295,15 @@ function finishPaletteDrag(e){
  if(!dragTemplate||e.pointerId!==dragPointerId)return;
  const stageRect=$('stage').getBoundingClientRect();
  const inside=e.type!=='pointercancel'&&e.clientX>=stageRect.left&&e.clientX<=stageRect.right&&e.clientY>=stageRect.top&&e.clientY<=stageRect.bottom;
- if(inside&&dragMoved){
+ if(e.type==='pointerup'&&!dragMoved&&dragCard){
+  // A normal tap/click adds the selected catalog bead immediately.
+  addPresetToBracelet(window.dragBeadPreset);
+ }else if(inside&&dragMoved){
   const p=pointOnWorkPlane(e);
-  if(p){snapshot();const preset=window.dragBeadPreset,spot=snapToBracelet(p,beads.length+1);beads.push({...preset,type:preset?.type||dragTemplate,color:preset?.color||selectedColor,...spot});selectedIndex=beads.length-1;reflowBracelet(selectedIndex,Math.atan2(p.y,p.x));renderBeads();}
+  if(p){const preset=window.dragBeadPreset,spot=snapToBracelet(p,beads.length+1);snapshot();beads.push({...preset,type:preset?.type||dragTemplate,color:preset?.color||selectedColor,...spot});selectedIndex=beads.length-1;reflowBracelet(selectedIndex,Math.atan2(p.y,p.x));renderBeads();}
  }
  document.querySelectorAll('.bead-card.dragging').forEach(x=>x.classList.remove('dragging'));
- window.dragBeadPreset=null;dragTemplate=null;dragMoved=false;dragPointerId=null;dragStart=null;controls.enabled=true;
+ window.dragBeadPreset=null;dragTemplate=null;dragMoved=false;dragPointerId=null;dragStart=null;dragCard=null;controls.enabled=true;
 }
 window.addEventListener('pointerup',finishPaletteDrag);
 window.addEventListener('pointercancel',finishPaletteDrag);
