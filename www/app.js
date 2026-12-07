@@ -20,7 +20,7 @@ const families=[
 ];
 const beadCatalog=families.flatMap((f,fi)=>f[3].map((color,i)=>({id:fi*10+i,category:f[0],family:f[1],type:f[2],color,name:`${f[1]} ${String(i+1).padStart(2,'0')}`,finish:f[0]})));
 const types = [['round','●','Bulat'],['pearl','◉','Mutiara'],['cube','▣','Kubus'],['heart','♥','Hati'],['star','★','Bintang'],['flower','✿','Bunga'],['spacer','⊙','Spacer'],['crystal','◇','Kristal']];
-let selectedType='round', selectedColor=palette[0], selectedIndex=-1, beads=[], undoStack=[], redoStack=[];\nlet importedBeadImages=[];
+let selectedType='round', selectedColor=palette[0], selectedIndex=-1, beads=[], undoStack=[], redoStack=[];\nlet importedBeadImages=[];\nlet importedBeadImages=[];
 let braceletRadius=2.55, dragState=null, dragTemplate=null, dragMoved=false, dragPointerId=null, dragStart=null, dragCard=null;
 
 const scene = new THREE.Scene(); scene.background = new THREE.Color('#fbf1f6');
@@ -234,6 +234,40 @@ function renderLibrary(){
 renderLibrary();
 $('beadSearch')?.addEventListener('input',renderLibrary);
 $('beadFilter')?.addEventListener('change',renderLibrary);
+function renderImportedBeadLibrary(){
+ const host=$('importedBeadLibrary');if(!host)return;
+ $('importBeadStatus').textContent=importedBeadImages.length?importedBeadImages.length+' gambar siap dipilih':'Belum ada gambar';
+ if(!importedBeadImages.length){host.innerHTML='<p class="muted">Gambar manik yang kamu impor akan muncul di sini.</p>';return;}
+ host.innerHTML=importedBeadImages.map((b,i)=>`<button class="imported-bead-card" type="button" data-imported-bead-id="${i}"><img src="${b.imageData}" alt="Manik impor ${i+1}"><b>${b.name}</b><small>Ketuk untuk tambah</small><span class="remove-imported" data-remove-imported="${i}" aria-label="Hapus">×</span></button>`).join('');
+}
+try{importedBeadImages=JSON.parse(localStorage.getItem('hayloImportedBeads')||'[]');}catch{importedBeadImages=[];}
+renderImportedBeadLibrary();
+$('beadImageLibraryInput')?.addEventListener('change',e=>{
+ const files=Array.from(e.target.files||[]).filter(f=>f.type.startsWith('image/'));
+ if(!files.length)return;
+ let done=0;
+ files.forEach(file=>{
+  const reader=new FileReader();
+  reader.onload=()=>{
+   const img=new Image();
+   img.onload=()=>{
+    const canvas=document.createElement('canvas'),ctx=canvas.getContext('2d');canvas.width=256;canvas.height=256;
+    const ratio=Math.min(256/img.width,256/img.height),w=img.width*ratio,h=img.height*ratio;
+    ctx.fillStyle='#ffffff';ctx.fillRect(0,0,256,256);ctx.drawImage(img,(256-w)/2,(256-h)/2,w,h);
+    importedBeadImages.push({name:file.name.replace(/\\.[^.]+$/,'').slice(0,28)||'Manik '+(importedBeadImages.length+1),imageData:canvas.toDataURL('image/jpeg',.82)});
+    done++;if(done===files.length){try{localStorage.setItem('hayloImportedBeads',JSON.stringify(importedBeadImages));}catch(err){$('importBeadStatus').textContent='Penyimpanan penuh. Kurangi jumlah gambar.';}renderImportedBeadLibrary();}
+   };
+   img.onerror=()=>{done++;if(done===files.length)renderImportedBeadLibrary();};img.src=reader.result;
+  };
+  reader.readAsDataURL(file);
+ });
+ e.target.value='';
+});
+$('importedBeadLibrary')?.addEventListener('click',e=>{
+ const remove=e.target.closest('[data-remove-imported]');
+ if(remove){const i=Number(remove.dataset.removeImported);importedBeadImages.splice(i,1);try{localStorage.setItem('hayloImportedBeads',JSON.stringify(importedBeadImages));}catch{}renderImportedBeadLibrary();}
+});
+
 function presetForCard(card){
  const preset=beadCatalog.find(b=>b.id===Number(card?.dataset.beadId));if(!preset)return null;
  const shape=preset.family.includes('Spacer')?'spacer':preset.type==='pearl'?'pearl':preset.type==='crystal'?'crystal':'round';
