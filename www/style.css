@@ -120,3 +120,21 @@ body>header #saveBtn{flex:0 0 auto}
  body>header h1 span{display:block;margin:0}
  body>header #saveBtn{padding:9px 13px;font-size:10px}
 }
+
+/* Catalog thumbnails mirror each preset's bead silhouette and finish */
+.bead-thumb{flex:0 0 auto;overflow:visible;isolation:isolate;transform:translateZ(0)}
+.bead-thumb[data-shape="round"],.bead-thumb[data-shape="pearl"]{border-radius:50%}
+.bead-thumb[data-shape="oval"]{width:43px;height:51px;border-radius:48% 48% 45% 45%;transform:scaleX(.88) rotate(8deg)}
+.bead-thumb[data-shape="barrel"]{width:49px;height:39px;border-radius:14px;background:linear-gradient(90deg,color-mix(in srgb,var(--bead),black 24%),color-mix(in srgb,var(--bead),white 38%) 22%,var(--bead) 48%,color-mix(in srgb,var(--bead),white 24%) 72%,color-mix(in srgb,var(--bead),black 20%));box-shadow:inset 0 4px 7px #fff9,inset 0 -5px 8px #0003,0 4px 9px #c5a6c333}
+.bead-thumb[data-shape="disc"]{width:49px;height:29px;border-radius:50%;box-shadow:inset 0 5px 7px #fff9,inset 0 -5px 8px #0003,0 4px 9px #c5a6c333}
+.bead-thumb[data-shape="cube"]{width:43px;height:43px;border-radius:8px;clip-path:polygon(18% 0,82% 0,100% 18%,100% 82%,82% 100%,18% 100%,0 82%,0 18%);box-shadow:inset 0 4px 8px #fff9,inset 0 -7px 9px #0003}
+.bead-thumb[data-shape="crystal"]{width:45px;height:45px;border-radius:0;clip-path:polygon(50% 0,88% 20%,100% 65%,70% 100%,25% 94%,0 50%,18% 13%);box-shadow:inset 0 0 10px #fff9,0 4px 9px #c5a6c333}
+.bead-thumb[data-shape="spacer"]{width:45px;height:45px;border-radius:50%;background:radial-gradient(circle,#fff 0 23%,color-mix(in srgb,var(--bead),white 22%) 25% 39%,color-mix(in srgb,var(--bead),black 22%) 43% 50%,transparent 53%);box-shadow:none}
+.bead-thumb[data-shape="heart"]{width:43px;height:43px;border-radius:0;clip-path:polygon(50% 100%,8% 52%,8% 28%,20% 8%,39% 8%,50% 26%,61% 8%,80% 8%,92% 28%,92% 52%);background:linear-gradient(145deg,color-mix(in srgb,var(--bead),white 45%),var(--bead) 55%,color-mix(in srgb,var(--bead),black 20%));box-shadow:none}
+.bead-thumb[data-shape="star"]{width:45px;height:45px;border-radius:0;clip-path:polygon(50% 0,61% 35%,98% 35%,68% 57%,79% 94%,50% 71%,21% 94%,32% 57%,2% 35%,39% 35%);background:linear-gradient(145deg,color-mix(in srgb,var(--bead),white 42%),var(--bead) 60%,color-mix(in srgb,var(--bead),black 22%));box-shadow:none}
+.bead-thumb[data-shape="flower"]{width:45px;height:45px;border-radius:50%;background:radial-gradient(circle at 50% 50%,color-mix(in srgb,var(--bead),white 20%) 0 15%,transparent 17%),radial-gradient(ellipse at 50% 12%,var(--bead) 0 25%,transparent 27%),radial-gradient(ellipse at 88% 50%,var(--bead) 0 25%,transparent 27%),radial-gradient(ellipse at 50% 88%,var(--bead) 0 25%,transparent 27%),radial-gradient(ellipse at 12% 50%,var(--bead) 0 25%,transparent 27%);box-shadow:none}
+.bead-thumb[data-shape="heart"] i,.bead-thumb[data-shape="star"] i,.bead-thumb[data-shape="flower"] i,.bead-thumb[data-shape="cube"] i,.bead-thumb[data-shape="crystal"] i,.bead-thumb[data-shape="spacer"] i{display:none}
+.bead-thumb[data-finish="metal"]{filter:saturate(.9) contrast(1.06)}
+.bead-thumb[data-finish="glass"]{box-shadow:inset 0 0 12px #fff9,0 3px 7px #8c786333}
+.bead-card{min-height:112px}
+.bead-card .bead-thumb{margin:2px 0 3px}
