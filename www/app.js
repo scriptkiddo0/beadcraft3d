@@ -308,7 +308,7 @@ function addPresetToBracelet(preset,angle){
  const a=Number.isFinite(angle)?angle:(-Math.PI/2+beads.length*.42);
  const spot={x:Math.cos(a)*braceletRadius,y:Math.sin(a)*braceletRadius,z:0,scale:scaleForCount(beads.length+1)};
  beads.push({...preset,...spot});
- selectedIndex=beads.length-1;
+ selectedIndex=beads.length-1;fitBraceletRadius();
  reflowBracelet(selectedIndex,a);
  renderBeads();
 }
@@ -361,13 +361,6 @@ function reflowBracelet(movingIndex,wantedAngle){
   item.newAngle=wantedAngle+next;
   previous=item.b;previousAngle=item.newAngle;
  }
- // Bila kedua sisi hampir bertemu, ratakan sedikit seluruh susunan tanpa mengubah urutan bead.
- const all=[...clockwise,...counter];
- const occupied=all.reduce((sum,x)=>sum+gapFor(moving,x.b),0);
- if(occupied>Math.PI*2-.08){
-  const factor=(Math.PI*2-.08)/occupied;
-  for(const item of all)item.newAngle=wantedAngle+wrap(item.newAngle-wantedAngle)*factor;
- }
  moving.x=Math.cos(wantedAngle)*braceletRadius;
  moving.y=Math.sin(wantedAngle)*braceletRadius;
  moving.z=0;
@@ -411,7 +404,7 @@ function finishPaletteDrag(e){
   addPresetToBracelet(window.dragBeadPreset);
  }else if(inside&&dragMoved){
   const p=pointOnWorkPlane(e);
-  if(p){const preset=window.dragBeadPreset,spot=snapToBracelet(p,beads.length+1);snapshot();beads.push({...preset,type:preset?.type||dragTemplate,color:preset?.color||selectedColor,...spot});selectedIndex=beads.length-1;reflowBracelet(selectedIndex,Math.atan2(p.y,p.x));renderBeads();}
+  if(p){const preset=window.dragBeadPreset,spot=snapToBracelet(p,beads.length+1);snapshot();beads.push({...preset,type:preset?.type||dragTemplate,color:preset?.color||selectedColor,...spot});selectedIndex=beads.length-1;fitBraceletRadius();reflowBracelet(selectedIndex,Math.atan2(p.y,p.x));renderBeads();}
  }
  document.querySelectorAll('.bead-card.dragging').forEach(x=>x.classList.remove('dragging'));
  window.dragBeadPreset=null;dragTemplate=null;dragMoved=false;dragPointerId=null;dragStart=null;dragCard=null;
