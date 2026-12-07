@@ -142,3 +142,10 @@ body>header #saveBtn{flex:0 0 auto}
 /* Katalog menampilkan render asli dari mesh 3D yang sama dengan live view */
 .bead-catalog-preview{display:block;width:88px;height:88px;object-fit:contain;border-radius:12px;background:radial-gradient(circle,#fff 0%,#fff8fc 72%,#f4f8ff 100%);margin:0 auto 3px;image-rendering:auto}
 .bead-card{gap:5px}
+
+/* Per-item bead size selector */
+.bead-card{padding:7px 5px 8px;gap:5px}
+.bead-card-add{width:100%;min-width:0;padding:4px 2px;border:0;background:transparent;display:flex;flex-direction:column;align-items:center;gap:5px;touch-action:pan-y}
+.bead-card-add:active{transform:scale(.98);background:transparent}
+.bead-size-label{width:100%;display:flex;align-items:center;justify-content:center;gap:5px;margin:2px 0 0;font-size:9px;color:var(--muted)}
+.bead-size-select{width:100%;min-width:0;padding:6px 3px;border:1px solid var(--line);border-radius:4px;background:#fff;color:var(--ink);font:700 10px 'Nunito',sans-serif;text-align:center}
