@@ -290,7 +290,7 @@ function layoutBeads(anchorIndex=0,anchorAngle=-Math.PI/2){
  const n=beads.length;if(!n)return;
  // Jarak pusat dihitung dari ukuran dua benda yang berdampingan,
  // bukan memakai ukuran benda terbesar untuk seluruh gelang.
- const steps=beads.map((b,i)=>(beadDiameter(b)+beadDiameter(beads[(i+1)%n]))*.48);
+ const steps=beads.map((b,i)=>(beadDiameter(b)+beadDiameter(beads[(i+1)%n]))*.46);
  const circumference=steps.reduce((sum,v)=>sum+v,0);
  braceletRadius=Math.max(.2,circumference/(Math.PI*2));
  let offset=0;
