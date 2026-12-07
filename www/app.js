@@ -316,7 +316,7 @@ function renderLibrary(){
  const host=$('beadLibrary'); if(!host)return;
  const q=($('beadSearch')?.value||'').toLowerCase(), f=$('beadFilter')?.value||'all';
  host.innerHTML=beadCatalog.filter(b=>(f==='all'||b.category===f)&&(!q||(b.name+' '+b.family+' '+b.finish).toLowerCase().includes(q))).map(b=>
- `<button class="bead-card" data-bead-id="${b.id}" type="button"><span class="bead-thumb" style="--bead:${b.color};--finish:${b.finish}"><i></i></span><b>${b.family}</b><small>${b.name.replace(b.family,'').trim()} · 3D</small></button>`
+ `<button class="bead-card" data-bead-id="${b.id}" type="button"><span class="bead-thumb" data-shape="${b.type||"round"}" data-finish="${b.finish||"basic"}" style="--bead:${b.color};--finish:${b.finish}"><i></i></span><b>${b.family}</b><small>${b.name.replace(b.family,'').trim()} · 3D</small></button>`
  ).join('');
 }
 renderLibrary();
