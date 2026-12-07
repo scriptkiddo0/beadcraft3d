@@ -15,7 +15,13 @@ const families=[
  ['metal','Metallic Spacer','metal',['#c5a15c','#b9c1c8','#c28e78','#d7bd82','#8f9aa5','#b8a4a0','#d6d0c3','#aa8c60','#c4b7a7','#9ba6a9']],
  ['resin','Pressed Flower Resin','resin',['#f3c4d6','#e7d3ad','#c6dfcf','#c7d8ee','#e6c6a9','#d7c7eb','#f1d8dc','#b6d6d0','#e8d6bd','#d9b8c8']],
  ['resin','Confetti & Glitter','resin',['#e9a5c4','#8dc9d1','#d8b4e8','#e6c46f','#e68d75','#9cb9e5','#c3d8ad','#dcadc0','#9d94c9','#d7b9a0']],
- ['resin','Ceramic Artisan','resin',['#d9a08e','#b6c7b4','#e8d5b2','#a9b9d0','#c8a9b9','#e7c5a5','#9eb7b2','#d6c7df','#c4a77f','#d3d7c8']]
+ ['resin','Ceramic Artisan','resin',['#d9a08e','#b6c7b4','#e8d5b2','#a9b9d0','#c8a9b9','#e7c5a5','#9eb7b2','#d6c7df','#c4a77f','#d3d7c8']],
+ ['pearl','Mother of Pearl Shell','pearl',['#f8eee2','#e9d9d2','#dce9e5','#e8dff0','#f4e3c8','#d8e8ef','#f1d7df','#e6d9c5','#d5e0dc','#fff7e9']],
+ ['glass','Dichroic Foil Glass','glass',['#7c9dbd','#a77eb7','#4faaa2','#d18a9a','#d2ad62','#6e83b9','#b6a0cf','#5d9c9b','#d48b67','#8c9eb0']],
+ ['stone','Tiger Eye Stone','stone',['#a66b37','#8d5734','#c18a48','#68452f','#b77b3e','#9c704b','#d09b56','#79533c','#ad7948','#8a6245']],
+ ['stone','Terrazzo Speckle','stone',['#e9d9c8','#d5e0dc','#e6d6df','#d8d9e8','#e7dfc9','#c9d9d4','#e7cfc2','#d6dce4','#e4d6c8','#d1d9d3']],
+ ['resin','Polymer Clay Confetti','resin',['#f2b7c9','#e6c9a8','#b9d7ce','#b8c9e7','#d7b8e5','#e7a58e','#d8d2b8','#a8d4d8','#e7c4d5','#c7b8a8']],
+ ['resin','Opal Shimmer Resin','resin',['#b8d8e6','#e4bfd8','#c9c0eb','#b9e1d3','#f0d8a8','#d4e3e9','#e6c9b9','#b9c9e8','#f0d3e0','#d4e4c6']]
 ];
 const beadCatalog=families.flatMap((f,fi)=>f[3].map((color,i)=>({id:fi*10+i,category:f[0],family:f[1],type:f[2],color,name:`${f[1]} ${String(i+1).padStart(2,'0')}`,finish:f[0]})));
 const types = [['round','●','Bulat'],['pearl','◉','Mutiara'],['cube','▣','Kubus'],['heart','♥','Hati'],['star','★','Bintang'],['flower','✿','Bunga'],['spacer','⊙','Spacer'],['crystal','◇','Kristal']];
@@ -84,7 +90,12 @@ function makeTexture(bead){
   }
   for(let i=0;i<500;i++){ctx.fillStyle=`rgba(255,255,255,${.025+rand()*.09})`;ctx.fillRect(rand()*512,rand()*512,1+rand()*2,1+rand()*2);}
  } else if(finish==='stone'){
-  // Agate / marble: mineral ribbons with fine branching hairline veins.
+  // Agate, tiger-eye chatoyance and terrazzo chips.
+  if(family.includes('Terrazzo')){
+   for(let i=0;i<150;i++){const x=rand()*512,y=rand()*512,r=2+rand()*13;ctx.save();ctx.translate(x,y);ctx.rotate(rand()*Math.PI);ctx.fillStyle=['rgba(255,255,255,.75)','rgba(70,90,100,.30)','rgba(190,125,105,.42)','rgba(120,105,145,.32)'][i%4];ctx.fillRect(-r/2,-r/2,r,1+rand()*5);ctx.restore();}
+  } else if(family.includes('Tiger Eye')){
+   for(let i=0;i<42;i++){const y=rand()*512,amp=8+rand()*28;ctx.beginPath();ctx.moveTo(0,y);ctx.bezierCurveTo(130,y-amp,350,y+amp,512,y-amp*.3);ctx.strokeStyle=i%2?'rgba(255,207,125,.30)':'rgba(58,34,20,.22)';ctx.lineWidth=3+rand()*9;ctx.stroke();}
+  }
   for(let i=0;i<26;i++){
    const y=rand()*512;ctx.beginPath();ctx.moveTo(-10,y);
    ctx.bezierCurveTo(120,y-90+rand()*180,360,y+90-rand()*180,522,y-50+rand()*100);
@@ -104,12 +115,15 @@ function makeTexture(bead){
    const swirl=['rgba(255,255,255,.62)','rgba(20,35,55,.25)','rgba(255,190,110,.48)','rgba(235,95,145,.42)','rgba(70,190,180,.42)'];
    ctx.strokeStyle=swirl[i%swirl.length];ctx.lineWidth=5+rand()*19;ctx.stroke();
   }
+  if(family.includes('Dichroic'))for(let i=0;i<180;i++){ctx.save();ctx.translate(rand()*512,rand()*512);ctx.rotate(rand()*Math.PI);ctx.fillStyle=['rgba(255,255,255,.65)','rgba(255,190,225,.48)','rgba(125,225,225,.42)','rgba(255,215,130,.45)'][i%4];ctx.fillRect(0,0,2+rand()*8,2+rand()*18);ctx.restore();}
   for(let i=0;i<95;i++){
    const r=1+rand()*7,x=rand()*512,y=rand()*512;ctx.beginPath();ctx.arc(x,y,r,0,Math.PI*2);
    ctx.strokeStyle='rgba(255,255,255,.35)';ctx.lineWidth=1.5;ctx.stroke();
    ctx.beginPath();ctx.arc(x-r*.3,y-r*.3,Math.max(.6,r*.22),0,Math.PI*2);ctx.fillStyle='rgba(255,255,255,.55)';ctx.fill();
   }
  } else if(finish==='resin'){
+  if(family.includes('Polymer Clay'))for(let i=0;i<28;i++){const y=rand()*512;ctx.beginPath();ctx.moveTo(0,y);ctx.bezierCurveTo(130,y-80+rand()*160,360,y+80-rand()*160,512,y-30+rand()*60);ctx.strokeStyle=i%2?'rgba(255,255,255,.36)':'rgba(115,78,90,.16)';ctx.lineWidth=4+rand()*14;ctx.stroke();}
+  if(family.includes('Opal'))for(let i=0;i<260;i++){const x=rand()*512,y=rand()*512;ctx.beginPath();ctx.ellipse(x,y,2+rand()*8,1+rand()*4,rand()*Math.PI,0,Math.PI*2);ctx.fillStyle=['rgba(255,255,255,.60)','rgba(170,225,230,.42)','rgba(235,175,215,.38)','rgba(220,205,255,.40)'][i%4];ctx.fill();}
   for(let i=0;i<24;i++){
    const x=rand()*512,y=rand()*512,r=8+rand()*24;
    if(family.includes('Flower')){
