@@ -43,7 +43,9 @@ VITE_SUPABASE_URL=https://YOUR_PROJECT_REF.supabase.co
 VITE_SUPABASE_PUBLISHABLE_KEY=sb_publishable_YOUR_KEY
 ```
 
-Never commit `.env.local`. Never put a Supabase secret key in a Vite variable; Vite variables are included in the client app.\n\nFor APK builds through GitHub Actions, add two repository Actions secrets named `VITE_SUPABASE_URL` and `VITE_SUPABASE_PUBLISHABLE_KEY`. The Android workflow passes those values into Vite during the build. The publishable key is intended for client apps; RLS remains responsible for protecting customer data.
+Never commit `.env.local`. Never put a Supabase secret key in a Vite variable; Vite variables are included in the client app.
+
+For APK builds through GitHub Actions, add two repository Actions secrets named `VITE_SUPABASE_URL` and `VITE_SUPABASE_PUBLISHABLE_KEY`. The Android workflow passes those values into Vite during the build. The publishable key is intended for client apps; RLS remains responsible for protecting customer data.
 
 ## 5. Install and build
 
