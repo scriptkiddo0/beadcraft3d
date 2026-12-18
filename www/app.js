@@ -649,3 +649,34 @@ $('imageInput').onchange=e=>{
  img.src=imageUrl;
 };
 document.querySelectorAll('.tab').forEach(b=>b.onclick=()=>{document.querySelectorAll('.tab,.panel').forEach(x=>x.classList.remove('active'));b.classList.add('active');$(b.dataset.tab).classList.add('active');});
+
+// Customer-mode bridge. Keeps the existing Three.js editor as the single source of truth.
+window.HayloDesigner = {
+  getState() {
+    return {
+      beads: JSON.parse(JSON.stringify(beads)),
+      size: Number($('size')?.value || 17),
+      count: Number($('count')?.value || beads.length || 24)
+    };
+  },
+  loadState(state) {
+    if (!state || !Array.isArray(state.beads)) throw new Error('Data desain tidak valid.');
+    beads = JSON.parse(JSON.stringify(state.beads));
+    const size = Math.min(23, Math.max(14, Number(state.size) || 17));
+    if ($('size')) $('size').value = String(size);
+    if ($('sizeLabel')) $('sizeLabel').textContent = size + ' cm';
+    if ($('count')) $('count').value = String(state.count || beads.length || 24);
+    if ($('countLabel')) $('countLabel').textContent = String(state.count || beads.length || 24);
+    baseBraceletRadius = 2.55 * (size / 17);
+    braceletRadius = baseBraceletRadius;
+    beads.forEach(b => {
+      const a = Math.atan2(b.y || 0, b.x || 0);
+      b.x = Math.cos(a) * braceletRadius;
+      b.y = Math.sin(a) * braceletRadius;
+      b.z = 0;
+    });
+    selectedIndex = -1;
+    drawCord();
+    renderBeads();
+  }
+};
