@@ -189,7 +189,10 @@ async function loadDesigns() {
   host.querySelectorAll('[data-load-design]').forEach(btn => btn.addEventListener('click', () => loadDesign(btn.dataset.loadDesign)));
   host.querySelectorAll('[data-order-design]').forEach(btn => btn.addEventListener('click', () => createOrder(btn.dataset.orderDesign)));
 }
-function safePreview(value) {\n  if (typeof value !== 'string' || !/^data:image\\/(png|jpeg|webp);base64,/i.test(value)) return '<div class="customer-empty">Pratinjau belum tersedia</div>';\n  return '<img src="' + escapeHtml(value) + '" alt="Pratinjau desain">';\n}\nfunction escapeHtml(value) {
+function safePreview(value) {
+  if (typeof value !== 'string' || !/^data:image\/(png|jpeg|webp);base64,/i.test(value)) return '<div class="customer-empty">Pratinjau belum tersedia</div>';
+  return '<img src="' + escapeHtml(value) + '" alt="Pratinjau desain">';
+}
   return String(value).replace(/[&<>"']/g, ch => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]));
 }
 async function loadDesign(id) {
