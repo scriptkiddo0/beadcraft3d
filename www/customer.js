@@ -193,7 +193,8 @@ function safePreview(value) {
   if (typeof value !== 'string' || !/^data:image\/(png|jpeg|webp);base64,/i.test(value)) return '<div class="customer-empty">Pratinjau belum tersedia</div>';
   return '<img src="' + escapeHtml(value) + '" alt="Pratinjau desain">';
 }
-function escapeHtml(value) {\n  return String(value).replace(/[&<>"']/g, ch => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]));
+function escapeHtml(value) {
+  return String(value).replace(/[&<>"']/g, ch => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]));
 }
 async function loadDesign(id) {
   const { data, error } = await supabase.from('customer_designs').select('design_data').eq('id', id).single();
