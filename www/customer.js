@@ -180,7 +180,7 @@ async function loadDesigns() {
   if (!data.length) { host.innerHTML = '<div class="customer-empty">Belum ada desain tersimpan. Buat gelang lalu tekan “Simpan desain sekarang”.</div>'; return; }
   host.innerHTML = '<div class="customer-grid">' + data.map(d => `
     <article class="customer-card">
-      ${d.preview_data_url ? '<img src="' + d.preview_data_url + '" alt="Pratinjau desain">' : '<div class="customer-empty">Pratinjau belum tersedia</div>'}
+      ${safePreview(d.preview_data_url)}
       <h3>${escapeHtml(d.name)}</h3>
       <p>${d.bead_count} komponen · ${d.bracelet_size_cm || 17} cm</p>
       <p><b>${money(d.estimated_total)}</b> · estimasi</p>
@@ -189,7 +189,7 @@ async function loadDesigns() {
   host.querySelectorAll('[data-load-design]').forEach(btn => btn.addEventListener('click', () => loadDesign(btn.dataset.loadDesign)));
   host.querySelectorAll('[data-order-design]').forEach(btn => btn.addEventListener('click', () => createOrder(btn.dataset.orderDesign)));
 }
-function escapeHtml(value) {
+function safePreview(value) {\n  if (typeof value !== 'string' || !/^data:image\\/(png|jpeg|webp);base64,/i.test(value)) return '<div class="customer-empty">Pratinjau belum tersedia</div>';\n  return '<img src="' + escapeHtml(value) + '" alt="Pratinjau desain">';\n}\nfunction escapeHtml(value) {
   return String(value).replace(/[&<>"']/g, ch => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]));
 }
 async function loadDesign(id) {
@@ -246,5 +246,14 @@ document.addEventListener('DOMContentLoaded', async () => {
   if (!supabase) return;
   const { data: { session } } = await supabase.auth.getSession();
   showAccount(session?.user || null);
-  supabase.auth.onAuthStateChange(async (event, sessionNow) => {\n    showAccount(sessionNow?.user || null);\n    if (event === 'PASSWORD_RECOVERY') {\n      const nextPassword = prompt('Masukkan password baru (minimal 8 karakter):');\n      if (nextPassword && nextPassword.length >= 8) {\n        const { error } = await supabase.auth.updateUser({ password: nextPassword });\n        alert(error ? 'Password belum berhasil diubah: ' + error.message : 'Password berhasil diperbarui.');\n      } else if (nextPassword !== null) alert('Password minimal 8 karakter.');\n    }\n  });
+  supabase.auth.onAuthStateChange(async (event, sessionNow) => {
+    showAccount(sessionNow?.user || null);
+    if (event === 'PASSWORD_RECOVERY') {
+      const nextPassword = prompt('Masukkan password baru (minimal 8 karakter):');
+      if (nextPassword && nextPassword.length >= 8) {
+        const { error } = await supabase.auth.updateUser({ password: nextPassword });
+        alert(error ? 'Password belum berhasil diubah: ' + error.message : 'Password berhasil diperbarui.');
+      } else if (nextPassword !== null) alert('Password minimal 8 karakter.');
+    }
+  });
 });
