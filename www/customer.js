@@ -110,7 +110,7 @@ async function signUp() {
   const email = $('customerEmail').value.trim();
   const password = $('customerPassword').value;
   if (!email || password.length < 8) return setAuthMessage('Masukkan email yang valid dan password minimal 8 karakter.', true);
-  const { data, error } = await supabase.auth.signUp({ email, password, options: { data: { display_name: email.split('@')[0] } } });
+  const { data, error } = await supabase.auth.signUp({ email, password, options: { emailRedirectTo: window.location.origin, data: { display_name: email.split('@')[0] } } });
   if (error) return setAuthMessage(error.message, true);
   if (data.session) showAccount(data.user);
   else setAuthMessage('Akun dibuat. Periksa email untuk konfirmasi, lalu masuk kembali.');
@@ -129,7 +129,7 @@ async function resetPassword() {
   if (!supabase) return setAuthMessage('Konfigurasi Supabase belum diisi.', true);
   const email = $('customerEmail').value.trim();
   if (!email) return setAuthMessage('Isi email terlebih dahulu.', true);
-  const { error } = await supabase.auth.resetPasswordForEmail(email);
+  const { error } = await supabase.auth.resetPasswordForEmail(email, { redirectTo: window.location.origin });
   setAuthMessage(error ? error.message : 'Tautan reset password dikirim jika email terdaftar.', !!error);
 }
 async function signOut() {
@@ -246,5 +246,5 @@ document.addEventListener('DOMContentLoaded', async () => {
   if (!supabase) return;
   const { data: { session } } = await supabase.auth.getSession();
   showAccount(session?.user || null);
-  supabase.auth.onAuthStateChange((_event, sessionNow) => showAccount(sessionNow?.user || null));
+  supabase.auth.onAuthStateChange(async (event, sessionNow) => {\n    showAccount(sessionNow?.user || null);\n    if (event === 'PASSWORD_RECOVERY') {\n      const nextPassword = prompt('Masukkan password baru (minimal 8 karakter):');\n      if (nextPassword && nextPassword.length >= 8) {\n        const { error } = await supabase.auth.updateUser({ password: nextPassword });\n        alert(error ? 'Password belum berhasil diubah: ' + error.message : 'Password berhasil diperbarui.');\n      } else if (nextPassword !== null) alert('Password minimal 8 karakter.');\n    }\n  });
 });
