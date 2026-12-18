@@ -75,7 +75,7 @@ create policy "orders_select_own" on public.customer_orders
   for select to authenticated using (auth.uid() = user_id);
 drop policy if exists "orders_insert_own" on public.customer_orders;
 create policy "orders_insert_own" on public.customer_orders
-  for insert to authenticated with check (auth.uid() = user_id);
+  for insert to authenticated with check (auth.uid() = user_id and status = 'pending_payment');
 
 -- Create a profile automatically when a new customer signs up.
 create or replace function public.handle_new_customer()
